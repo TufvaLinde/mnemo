@@ -1,0 +1,64 @@
+{
+  "sources": [
+    {
+      "id": "distributed-systems-reference",
+      "name": "Distributed systems reference notes",
+      "description": "Concise reference entries on data distribution, replication and consistency.",
+      "records": [
+        {
+          "title": "Leader-follower replication",
+          "topic": "replication",
+          "content": "In leader-follower (primary-replica) replication every write goes to a single leader, which streams its change log to followers. Followers serve reads, which spreads read load and keeps copies of the data available if a node fails. Replication copies the same data to several nodes; it does not split the dataset, so every replica must still be able to hold all of it. With asynchronous replication a follower can lag behind the leader, so a read from a follower may return stale data (replication lag). Failover promotes a follower when the leader dies, and any writes the leader had not yet shipped can be lost.",
+          "url": "https://example.org/reference/leader-follower-replication"
+        },
+        {
+          "title": "Quorum reads and writes",
+          "topic": "replication",
+          "content": "In leaderless replication a write is sent to N replicas and succeeds once W acknowledge it; a read queries R replicas. If W + R > N, every read quorum overlaps every write quorum in at least one node, so a read sees the latest acknowledged write. Lowering W or R improves latency and availability at the cost of that guarantee.",
+          "url": "https://example.org/reference/quorums"
+        },
+        {
+          "title": "Replication versus partitioning",
+          "topic": "partitioning",
+          "content": "Replication and partitioning (sharding) solve different problems and are usually combined. Replication keeps multiple copies of the same data for fault tolerance and read throughput. Partitioning splits the dataset into disjoint subsets stored on different nodes so that storage capacity and write throughput scale beyond one machine. A common design partitions the keyspace into shards and replicates each shard to several nodes, so losing a node loses neither capacity nor data.",
+          "url": "https://example.org/reference/replication-vs-partitioning"
+        },
+        {
+          "title": "Consistent hashing",
+          "topic": "partitioning",
+          "content": "Consistent hashing places both nodes and keys on a hash ring. A key belongs to the first node found clockwise from its hash. When a node joins or leaves, only the keys in the arc between it and its predecessor move, roughly K/N keys for K keys and N nodes, instead of almost every key moving as with hash(key) mod N. Each physical node is usually given many virtual nodes (positions on the ring) so that load is spread evenly and a departing node's keys are scattered across many remaining nodes rather than dumped onto one neighbour.",
+          "url": "https://example.org/reference/consistent-hashing"
+        },
+        {
+          "title": "Replica placement on a hash ring",
+          "topic": "partitioning",
+          "content": "Systems in the Dynamo family combine consistent hashing with replication: a key is stored on the first node clockwise from its hash and replicated to the next N-1 distinct physical nodes on the ring (the preference list). Skipping virtual nodes that belong to the same physical machine ensures the replicas land on different hardware. The ring therefore decides both which shard a key belongs to and which nodes hold copies of it.",
+          "url": "https://example.org/reference/replica-placement"
+        },
+        {
+          "title": "Hot spots and skewed keys",
+          "topic": "partitioning",
+          "content": "Hash-based partitioning spreads keys evenly but cannot fix skew in access patterns: a single very popular key still lands on one shard. Mitigations include adding a random suffix to hot keys to spread writes (at the cost of fan-out reads), caching, or dedicated handling for known celebrity keys.",
+          "url": "https://example.org/reference/hot-spots"
+        }
+      ]
+    },
+    {
+      "id": "saved-learning-notes",
+      "name": "Saved learning notes",
+      "description": "Highlights and notes the learner saved from earlier reading.",
+      "records": [
+        {
+          "title": "Note: why mod-N hashing hurts when scaling",
+          "topic": "partitioning",
+          "content": "Saved highlight: with hash(key) mod N, changing N from 4 to 5 remaps about 80% of keys. Rebalancing a cluster that way means moving most of the data over the network at the moment you are adding capacity because you are already under load."
+        },
+        {
+          "title": "Note: replication lag anomalies",
+          "topic": "replication",
+          "content": "Saved highlight: read-your-own-writes can fail when a user writes to the leader and then reads from a lagging follower. Fixes: read from the leader for recently modified data, or track the replication position the client has seen."
+        }
+      ]
+    }
+  ]
+}

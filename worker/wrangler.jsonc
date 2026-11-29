@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mnemo-trial",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    // "runware" or "anthropic": who serves the Claude calls paid for by the free trial.
+    "UPSTREAM": "runware",
+    // Free credit per install, in US dollars of model cost.
+    "TRIAL_USD": "0.50",
+    // Hard ceiling for all trial users together, per calendar month (UTC).
+    "MONTHLY_BUDGET_USD": "20",
+    // Per IP address per day, so nobody can farm trials by reinstalling.
+    "IP_DAILY_USD": "1.00"
+  },
+  "ratelimits": [
+    { "name": "INSTALL_LIMITER", "namespace_id": "2001", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mnemo-trial",
+      // Filled in by `wrangler d1 create mnemo-trial` before the first deploy.
+      "database_id": "378a1a3a-1d68-4004-a3ed-03cb7d609d77",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

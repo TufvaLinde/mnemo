@@ -1,0 +1,29 @@
+{
+  "name": "mnemo-extension",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "firefox": "web-ext run --source-dir dist --start-url https://en.wikipedia.org/wiki/Consistent_hashing",
+    "package": "npm run build && web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest",
+    "build:prod": "MNEMO_WORKER_URL=${MNEMO_WORKER_URL:?set MNEMO_WORKER_URL to the deployed trial Worker} node build.mjs",
+    "sign": "npm run build:prod && web-ext sign --source-dir dist --channel unlisted --artifacts-dir artifacts",
+    "source-zip": "mkdir -p artifacts && zip -r artifacts/mnemo-source.zip src static build.mjs package.json package-lock.json tsconfig.json README-build.md -x '*.DS_Store'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "web-ext": "^10.8.0"
+  }
+}

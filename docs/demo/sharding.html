@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sharding without regret · Field Notes on Systems</title><style>:root { color-scheme: light dark; --ink:#1d1b18; --muted:#6b655c; --paper:#fbf9f5; --rule:#e6e0d6; --accent:#7a4b2a; }
+@media (prefers-color-scheme: dark) { :root { --ink:#ece7df; --muted:#a39b8f; --paper:#191816; --rule:#34312c; --accent:#d9a77f; } }
+body { margin:0; background:var(--paper); color:var(--ink); font:19px/1.65 "Iowan Old Style","Charter","Georgia",serif; }
+header.site { border-bottom:1px solid var(--rule); padding:14px 24px; font:600 13px/1 -apple-system,system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+nav.site a { color:inherit; margin-right:18px; text-decoration:none; }
+article { max-width:680px; margin:56px auto 120px; padding:0 24px; }
+.kicker { font:600 12px/1 -apple-system,system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+h1 { font-size:44px; line-height:1.1; margin:.4em 0 .3em; letter-spacing:-.01em; }
+.dek { font-size:21px; color:var(--muted); margin:0 0 2.2em; }
+h2 { font-size:27px; margin:2.2em 0 .5em; }
+pre { font:14px/1.5 ui-monospace,Menlo,monospace; background:rgba(127,127,127,.09); padding:14px 16px; border-radius:6px; overflow:auto; }
+code { font:.85em ui-monospace,Menlo,monospace; }
+blockquote { margin:1.4em 0; padding-left:18px; border-left:3px solid var(--rule); color:var(--muted); }
+footer.site { border-top:1px solid var(--rule); padding:24px; font:13px -apple-system,system-ui,sans-serif; color:var(--muted); }
+</style></head>
+<body><header class="site"><nav class="site"><a href="#">Field Notes on Systems</a><a href="#">Archive</a><a href="#">About</a></nav></header>
+<main><article><div class="kicker">Distributed data · Part 2</div><h1>Sharding without regret</h1><p class="dek">Replication keeps copies. Sharding splits the data itself. Here is how to divide a dataset across machines so that growing the cluster does not mean moving everything.</p>
+
+<h2>Introduction</h2>
+<p>In part one we kept identical copies of a database on several machines. That made the system survive failures, but it did nothing for a dataset that has outgrown one machine. This part is about splitting the data.</p>
+
+<h2>When one machine is not enough</h2>
+<p>Replication leaves two limits untouched. Every replica stores the full dataset, so total capacity is bounded by the smallest machine. And every write passes through a single leader, so write throughput is bounded by one node. Sharding, also called partitioning, removes both limits by dividing the dataset into disjoint pieces, shards, and placing each on a different node. Each node then stores only part of the data and handles only the writes for its part.</p>
+<p>The central question becomes: given a key, which shard holds it? The answer must be cheap to compute, spread data and load evenly, and, crucially, keep working as nodes are added and removed.</p>
+
+<h2>Range and hash partitioning</h2>
+<p>Range partitioning assigns contiguous key ranges to shards, for example users A through F on one shard and G through M on the next. Range scans are efficient because neighbouring keys live together, but skewed keys create hot shards: if most new keys share a prefix, one shard takes most of the writes.</p>
+<p>Hash partitioning applies a hash function to each key and assigns shards by hash. A good hash scatters even similar keys uniformly, which smooths out load. The naive scheme is <code>shard = hash(key) mod N</code>. It balances well, but it has a serious flaw: change N and almost every key maps to a different shard. Going from four nodes to five remaps roughly eighty percent of keys, which means moving most of the data across the network exactly when the cluster is already under pressure.</p>
+
+<h2>Consistent hashing</h2>
+<p>Consistent hashing fixes the remapping problem. Imagine the output space of the hash function bent into a ring. Each node is hashed onto the ring at some position, and each key is hashed onto the same ring. A key belongs to the first node encountered moving clockwise from the key's position.</p>
+<p>Now add a node. It lands at one point on the ring and takes over only the keys in the arc between itself and the previous node; every other key stays where it was. Remove a node and only its arc moves, to its clockwise neighbour. With K keys and N nodes, a membership change moves about K/N keys instead of nearly all of them.</p>
+<p>A ring with one position per node has two weaknesses. Random positions leave arcs of very different lengths, so some nodes own far more keys than others. And when a node leaves, its entire arc lands on a single neighbour, which can overload it. The standard remedy is virtual nodes: each physical server is hashed onto the ring at many positions, often hundreds. Many small arcs average out to an even share per server, and a departing server's load is scattered across many survivors instead of one. Virtual nodes also make heterogeneous hardware easy to handle: give a larger machine more positions.</p>
+
+<h2>Rebalancing and hot spots</h2>
+<p>Even with consistent hashing, rebalancing should be deliberate. Moving data consumes bandwidth and can degrade latency, so many systems move shards gradually and let operators approve large moves. Hashing also cannot fix skew in access: one celebrity account still maps to one shard no matter how evenly keys are spread. Applications handle such keys explicitly, for example by splitting a hot key across several sub-keys and merging on read.</p>
+
+<h2>Sharding and replication together</h2>
+<p>Real systems combine both techniques. The keyspace is split into shards for capacity and write throughput, and each shard is replicated for availability. Dynamo-style stores use the same ring for both decisions: a key's home is the first node clockwise, and its replicas are the next few distinct physical nodes along the ring. Losing a server then loses neither data nor capacity, because its shards have copies elsewhere and its arcs are spread across many neighbours.</p>
+
+<h2>Takeaways</h2>
+<p>Replication copies data; sharding divides it. Hash partitioning spreads load, consistent hashing keeps membership changes cheap, and virtual nodes keep the ring balanced. Combine sharding with replication and the cluster can grow and fail gracefully at the same time.</p>
+
+</article></main><footer class="site">Field Notes on Systems is a demo publication bundled with mnemo.</footer></body></html>

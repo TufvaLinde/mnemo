@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Replication: keeping copies honest · Field Notes on Systems</title><style>:root { color-scheme: light dark; --ink:#1d1b18; --muted:#6b655c; --paper:#fbf9f5; --rule:#e6e0d6; --accent:#7a4b2a; }
+@media (prefers-color-scheme: dark) { :root { --ink:#ece7df; --muted:#a39b8f; --paper:#191816; --rule:#34312c; --accent:#d9a77f; } }
+body { margin:0; background:var(--paper); color:var(--ink); font:19px/1.65 "Iowan Old Style","Charter","Georgia",serif; }
+header.site { border-bottom:1px solid var(--rule); padding:14px 24px; font:600 13px/1 -apple-system,system-ui,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+nav.site a { color:inherit; margin-right:18px; text-decoration:none; }
+article { max-width:680px; margin:56px auto 120px; padding:0 24px; }
+.kicker { font:600 12px/1 -apple-system,system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+h1 { font-size:44px; line-height:1.1; margin:.4em 0 .3em; letter-spacing:-.01em; }
+.dek { font-size:21px; color:var(--muted); margin:0 0 2.2em; }
+h2 { font-size:27px; margin:2.2em 0 .5em; }
+pre { font:14px/1.5 ui-monospace,Menlo,monospace; background:rgba(127,127,127,.09); padding:14px 16px; border-radius:6px; overflow:auto; }
+code { font:.85em ui-monospace,Menlo,monospace; }
+blockquote { margin:1.4em 0; padding-left:18px; border-left:3px solid var(--rule); color:var(--muted); }
+footer.site { border-top:1px solid var(--rule); padding:24px; font:13px -apple-system,system-ui,sans-serif; color:var(--muted); }
+</style></head>
+<body><header class="site"><nav class="site"><a href="#">Field Notes on Systems</a><a href="#">Archive</a><a href="#">About</a></nav></header>
+<main><article><div class="kicker">Distributed data · Part 1</div><h1>Replication: keeping copies honest</h1><p class="dek">Why databases keep several copies of the same data, and what it costs to keep them in agreement.</p>
+
+<h2>Why replicate at all</h2>
+<p>A single database server is a single point of failure. When its disk dies or its data centre loses power, every request that depends on it fails. Replication answers this by keeping a full copy of the data on several machines, called replicas. If one replica disappears, another can take over, and because each replica holds everything, reads can be spread across all of them.</p>
+<p>The important word is <em>copy</em>. Replication does not make the dataset any bigger than one machine can hold: every replica must still store all of it. Replication buys availability and read throughput, not storage capacity or write capacity.</p>
+
+<h2>Leader-follower replication</h2>
+<p>The most common arrangement designates one replica as the leader. Clients send every write to the leader, which applies the change locally and then appends it to a replication log. The other replicas, the followers, stream that log and apply the same changes in the same order, so they converge on the leader's state.</p>
+<p>Reads can go to any replica. This is why leader-follower setups scale read-heavy workloads well: adding followers adds read capacity. Writes, however, still funnel through one machine, so the leader's write throughput is the ceiling for the whole system.</p>
+
+<h2>Replication lag</h2>
+<p>Most systems replicate asynchronously: the leader confirms a write to the client before followers have applied it. The gap between the leader's state and a follower's is replication lag. Usually it is milliseconds; under load it can stretch to seconds or minutes.</p>
+<p>Lag produces visible anomalies. A user updates their profile, the write lands on the leader, and their next page load reads from a follower that has not caught up, so their change appears to have vanished. Guaranteeing <em>read-your-own-writes</em> means routing a user's reads to the leader for a while after they write, or tracking how far the follower has progressed.</p>
+
+<h2>Failover</h2>
+<p>When the leader fails, a follower must be promoted. The system has to detect the failure (usually by timeout), choose the most up-to-date follower, and reconfigure clients to send writes to it. Each step has sharp edges: a timeout that is too short promotes a new leader during a brief network hiccup, and with asynchronous replication any writes the old leader had confirmed but not yet shipped are lost.</p>
+
+<h2>Quorums without a leader</h2>
+<p>Leaderless systems let clients write to several replicas directly. With N replicas, a write succeeds once W of them acknowledge it and a read consults R of them. When W + R &gt; N, every read set overlaps every write set, so at least one replica in any read holds the latest acknowledged value. Tuning W and R trades latency against how stale a read can be.</p>
+
+</article></main><footer class="site">Field Notes on Systems is a demo publication bundled with mnemo.</footer></body></html>

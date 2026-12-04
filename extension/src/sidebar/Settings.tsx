@@ -268,7 +268,9 @@ const EXPLAIN = {
   data: (s: Settings) => (
     <p>
       Your reading progress and vocabulary are stored only in this browser. mnemo never stores article text. To write questions, it
-      sends the section you just read to Claude ({s.mode === "own" ? `directly to ${s.apiProvider === "runware" ? "Runware" : "Anthropic"}` : "through the trial service"}).
+      sends the section you just read, the page title and related terms from your earlier reading to Claude (
+      {s.mode === "own" ? `directly to ${s.apiProvider === "runware" ? "Runware" : "Anthropic"}` : "through the trial service"}).
+      Words you select and answers you write are sent the same way. mnemo does not run in private windows.
       {s.stickUrl && " Quiz questions, your results and looked-up words also go to your Stick space."} Erasing clears your progress and
       vocabulary. It keeps your settings.
     </p>

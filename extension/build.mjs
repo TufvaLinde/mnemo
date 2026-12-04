@@ -21,8 +21,11 @@ const options = {
   sourcemap: watch ? "inline" : false,
   define: {
     "process.env.NODE_ENV": JSON.stringify(watch ? "development" : "production"),
-    // Where the free-trial Worker lives. Override with MNEMO_WORKER_URL=https://… npm run build
-    MNEMO_WORKER_URL: JSON.stringify(process.env.MNEMO_WORKER_URL || "http://localhost:8787"),
+    // Where the free-trial Worker lives. Builds use the deployed one; `watch` uses a local `wrangler dev`.
+    // Override either with MNEMO_WORKER_URL=https://…
+    MNEMO_WORKER_URL: JSON.stringify(
+      process.env.MNEMO_WORKER_URL || (watch ? "http://localhost:8787" : "https://mnemo-trial.tl-fbm1ff.workers.dev"),
+    ),
   },
   logLevel: "info",
 };

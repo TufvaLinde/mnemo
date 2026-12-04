@@ -1,20 +1,38 @@
 import type { LookupOut, LookupRef } from "../lib/contract";
+import { EyeBlock } from "./eyeblock";
 import { BLOCKS, textOf } from "./extract";
-import { ACCENT, ask, closeButton, errorLine, h, placeCard, type Overlay } from "./ui";
+import { ACCENT, ask, errorLine, h, type Overlay } from "./ui";
 
 const TAG = "mnemo-term";
 const MARK_STYLE = `text-decoration: underline 2px ${ACCENT}; text-underline-offset: 3px; text-decoration-skip-ink: none; cursor: help;`;
 const MAX_CHARS = 80;
 const MAX_WORDS = 8;
+const WIDTH = 340;
+const EYE = 30;
 
+/** The explanation inside the folded-out card. */
+const LOOKUP_CSS = `
+.sheet .title { font-size: 17px; font-weight: 700; line-height: 1.25; margin: 8px 0 10px; }
+.sheet .def { font-weight: 700; font-size: 15px; margin-bottom: 8px; line-height: 1.35; }
+.sheet .expl { font-size: 14px; line-height: 1.5; }
+.sheet .saved { border-top-color: color-mix(in srgb, ${ACCENT} 22%, #fff); }
+`;
 interface Known {
   term: string;
   explanation: string;
 }
 
-/** Select a word you don't understand → "Explain" → mnemo explains it in context and remembers you stumbled on it. */
+interface Floating {
+  eye: EyeBlock;
+  opened: boolean;
+}
+
+/**
+ * Select a word you don't understand and mnemo's eye appears under it. Press the eye and it folds out an explanation
+ * in context, the same way recall does, and mnemo remembers you stumbled on it.
+ */
 export class Lookup {
-  private chip: HTMLButtonElement | null = null;
+  private block: Floating | null = null;
   private known = new Map<string, Known>();
   private restored = new Set<string>();
 
@@ -23,7 +41,17 @@ export class Lookup {
     document.addEventListener("keyup", this.onKeyUp);
     document.addEventListener("selectionchange", this.onSelectionChange);
     document.addEventListener("click", this.onTermClick, true);
+    document.addEventListener("mousedown", this.onOutside, true);
+    document.addEventListener("keydown", this.onKey, true);
   }
+
+  private onOutside = (e: MouseEvent) => {
+    if (this.block && !e.composedPath().includes(this.block.eye.host)) this.dismiss();
+  };
+
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && this.block) this.dismiss();
+  };
 
   private onMouseUp = (e: MouseEvent) => {
     if (this.ov.contains(e)) return;
@@ -35,7 +63,7 @@ export class Lookup {
   };
 
   private onSelectionChange = () => {
-    if (this.chip && window.getSelection()?.isCollapsed) this.hideChip();
+    if (this.block && !this.block.opened && window.getSelection()?.isCollapsed) this.dismiss();
   };
 
   private selectionInfo() {
@@ -52,29 +80,59 @@ export class Lookup {
 
   private check = () => {
     const info = this.selectionInfo();
-    if (!info) {
-      this.hideChip();
-      return;
-    }
-    this.hideChip();
-    const chip = h(
-      "button",
-      { class: "chip", attrs: { title: "mnemo: explain this and remember it" } },
-      h("span", { class: "dot" }),
-      "Explain",
-    );
-    // Keep the page selection alive while clicking the chip.
-    chip.addEventListener("mousedown", (e) => e.preventDefault());
-    chip.addEventListener("click", () => this.explain(info.text, info.range, info.rect));
-    chip.style.left = `${window.scrollX + Math.min(info.rect.right + 4, document.documentElement.clientWidth - 90)}px`;
-    chip.style.top = `${window.scrollY + info.rect.bottom + 6}px`;
-    this.ov.layer.append(chip);
-    this.chip = chip;
+    if (this.block?.opened) return;
+    this.dismiss();
+    if (!info) return;
+    const eye = this.showEye(info.rect, `Explain “${info.text}”`, (body) => this.explain(info.text, info.range, body));
+    // Keep the page selection alive while pressing the eye.
+    eye.host.addEventListener("mousedown", (e) => {
+      if (!this.block?.opened) e.preventDefault();
+    });
   };
 
-  private hideChip() {
-    this.chip?.remove();
-    this.chip = null;
+  /** mnemo's eye under a rect; pressing it folds out the card, and fill() writes what goes in it (once). */
+  private showEye(rect: { left: number; right: number; bottom: number }, label: string, fill: (body: HTMLElement) => void) {
+    const eye = new EyeBlock({
+      tag: "mnemo-lookup",
+      region: "mnemo explanation",
+      size: EYE,
+      floating: true,
+      extraCss: LOOKUP_CSS,
+      onChange: (open) => {
+        if (open && b && !b.opened) {
+          b.opened = true;
+          eye.setLabel("Fold the explanation away");
+          fill(eye.body);
+        } else if (!open) {
+          this.dismiss();
+        }
+      },
+    });
+    const b: Floating = { eye, opened: false };
+    eye.setLabel(label);
+    const view = document.documentElement.clientWidth;
+    const mid = (rect.left + rect.right) / 2;
+    const left = Math.max(8, Math.min(view - WIDTH - 8, mid - WIDTH / 2));
+    eye.host.setAttribute(
+      "style",
+      `all: initial; display: block; position: absolute; width: ${WIDTH}px; left: ${window.scrollX + left}px; top: ${window.scrollY + rect.bottom + 10}px;`,
+    );
+    this.ov.layer.append(eye.host);
+    this.block = b;
+    return eye;
+  }
+
+  /** Fold away (or just remove the unopened eye). */
+  private dismiss() {
+    const b = this.block;
+    if (!b) return;
+    this.block = null;
+    if (b.eye.isOpen) {
+      b.eye.setOpen(false);
+      window.setTimeout(() => b.eye.host.remove(), 450);
+    } else {
+      b.eye.host.remove();
+    }
   }
 
   private contextFor(range: Range, text: string) {
@@ -87,35 +145,25 @@ export class Lookup {
     return full.slice(Math.max(0, at - 700), at + 700);
   }
 
-  private card(rect: { right: number; bottom: number }, title: string, body: HTMLElement) {
-    const card = h(
-      "div",
-      { class: "card lookup", attrs: { role: "dialog", "aria-label": `Explanation of ${title}` } },
-      h("div", { class: "label" }, h("span", { class: "dot" }), "Looked up"),
-      closeButton(() => this.ov.closePopover()),
-      h("p", { class: "title", text: title }),
-      body,
-    );
-    placeCard(card, window.scrollX + rect.right + 40, window.scrollY + rect.bottom + 8);
-    this.ov.showPopover(card);
-    return card;
+  private content(sheet: HTMLElement, title: string, ...rest: HTMLElement[]) {
+    const titleEl = h("p", { class: "title", text: title });
+    sheet.replaceChildren(h("div", { class: "label" }, h("span", { class: "dot" }), "Looked up"), titleEl, ...rest);
+    return titleEl;
   }
 
-  private explain(text: string, range: Range, rect: DOMRect) {
-    this.hideChip();
+  private explain(text: string, range: Range, sheet: HTMLElement) {
     const context = this.contextFor(range, text);
     window.getSelection()?.removeAllRanges();
     const body = h("div", {}, h("p", { class: "loading", text: "Explaining" }));
-    const card = this.card(rect, text, body);
+    const titleEl = this.content(sheet, text, body);
     ask<LookupOut>({ type: "mnemo:lookup", term: text, context }).then(
       (r) => {
         this.known.set(text.toLowerCase(), { term: r.term, explanation: r.explanation });
         this.mark(range);
-        if (!this.ov.hasPopover(card)) return;
-        card.querySelector(".title")!.textContent = r.term;
+        titleEl.textContent = r.term;
         body.replaceChildren(
           h("p", { class: "def", text: r.short_definition }),
-          h("p", { class: "body", text: r.explanation }),
+          h("p", { class: "expl", text: r.explanation }),
           h("p", { class: "saved" }, h("span", { class: "dot" }), "Saved to your vocabulary. mnemo will bring it back later."),
         );
       },
@@ -130,8 +178,12 @@ export class Lookup {
     if (!k) return;
     e.preventDefault();
     e.stopPropagation();
-    const rect = el.getBoundingClientRect();
-    this.card(rect, k.term, h("div", {}, h("p", { class: "body", text: k.explanation })));
+    this.dismiss();
+    const eye = this.showEye(el.getBoundingClientRect(), `Explain “${k.term}”`, (sheet) => {
+      this.content(sheet, k.term, h("p", { class: "expl", text: k.explanation }));
+    });
+    // Let the eye appear, then open it, so it folds out like a recall.
+    requestAnimationFrame(() => requestAnimationFrame(() => eye.setOpen(true)));
   };
 
   private wrap(range: Range, key: string) {
@@ -183,7 +235,10 @@ export class Lookup {
   }
 
   destroy() {
-    this.hideChip();
+    this.block?.eye.host.remove();
+    this.block = null;
+    document.removeEventListener("mousedown", this.onOutside, true);
+    document.removeEventListener("keydown", this.onKey, true);
     document.removeEventListener("mouseup", this.onMouseUp);
     document.removeEventListener("keyup", this.onKeyUp);
     document.removeEventListener("selectionchange", this.onSelectionChange);

@@ -251,7 +251,7 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
         return true;
       });
     case "mnemo:check_key":
-      return reply(checkKey(msg.key));
+      return reply(checkKey(msg.key, msg.provider));
     case "mnemo:trial_status":
       return trialStatus();
     case "mnemo:connect_stick":

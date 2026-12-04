@@ -19,7 +19,7 @@ export type BackgroundMessage =
   | { type: "mnemo:deactivate"; tabId: number }
   | { type: "mnemo:scroll_to"; tabId: number; position: number }
   | { type: "mnemo:disable_site"; tabId: number; host: string }
-  | { type: "mnemo:check_key"; key: string }
+  | { type: "mnemo:check_key"; key: string; provider: "anthropic" | "runware" }
   | { type: "mnemo:trial_status" }
   | { type: "mnemo:connect_stick"; url: string };
 

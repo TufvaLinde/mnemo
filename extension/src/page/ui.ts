@@ -49,6 +49,10 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
+/** The quiz card's colours: a light tint of the accent for cards, a stronger one for rules and hover. */
+export const TINT = `color-mix(in srgb, ${ACCENT} 11%, #fff)`;
+const RULE = `color-mix(in srgb, ${ACCENT} 22%, #fff)`;
+
 export const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
@@ -60,19 +64,16 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid ${ACCENT}; out
 p { margin: 0; }
 
 
-.card { position: absolute; width: 340px; background: #fff; border: 1px solid #000; padding: 18px 20px 16px; animation: fade .15s ease-out both; }
 @keyframes fade { from { opacity: 0; transform: translateY(-3px); } }
 .label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: ${ACCENT}; flex: none; }
-.close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; background: none; border: 0; font-size: 20px; line-height: 30px; }
-.close:hover { background: #000; color: #fff; }
 .title { font-size: 17px; font-weight: 700; line-height: 1.25; margin: 8px 28px 14px 0; }
 .prompts { margin: 0 0 14px; padding: 0; list-style: none; counter-reset: q; }
 .prompts li { counter-increment: q; display: grid; grid-template-columns: 24px 1fr; padding: 9px 0; border-top: 1px solid #000; font-size: 15px; line-height: 1.35; }
 .prompts li::before { content: counter(q); font-weight: 700; }
 .hint { font-size: 12px; color: #555; }
 .row { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
-.btn { background: #000; color: #fff; border: 1px solid #000; padding: 9px 16px; font-weight: 700; font-size: 13px; }
+.btn { background: #000; color: #fff; border: 1px solid #000; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 13px; }
 .btn.ghost { background: #fff; color: #000; }
 .btn.ghost:hover:not(:disabled) { background: #000; color: #fff; }
 .btn:disabled { opacity: .35; cursor: default; }
@@ -83,15 +84,9 @@ p { margin: 0; }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 .error { border-left: 3px solid ${ACCENT}; padding: 2px 0 2px 10px; font-size: 13px; margin: 6px 0; }
 
-.chip { position: absolute; background: #000; color: #fff; border: 0; padding: 5px 9px 5px 7px; font-size: 12px; font-weight: 700;
-  display: flex; align-items: center; gap: 6px; animation: fade .12s ease-out both; }
-.chip:hover { background: ${ACCENT}; }
-.chip .dot { width: 8px; height: 8px; }
-.card.lookup .def { font-weight: 700; font-size: 15px; margin-bottom: 8px; line-height: 1.35; }
-.card.lookup .body { font-size: 14px; line-height: 1.5; }
-.saved { margin-top: 14px; padding-top: 10px; border-top: 1px solid #000; font-size: 12px; display: flex; gap: 7px; align-items: center; }
+.saved { margin-top: 14px; padding-top: 10px; border-top: 1px solid ${RULE}; font-size: 12px; display: flex; gap: 7px; align-items: center; }
 
-.toast { position: fixed; right: 20px; bottom: 20px; width: 320px; background: #000; color: #fff; padding: 14px 16px 14px; font-size: 13px; line-height: 1.45; animation: fade .2s ease-out both; cursor: pointer; }
+.toast { position: fixed; right: 20px; bottom: 20px; width: 320px; background: #000; color: #fff; border-radius: 20px; padding: 14px 16px 14px; font-size: 13px; line-height: 1.45; animation: fade .2s ease-out both; cursor: pointer; }
 .toast strong { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 14px; }
 
 .backdrop { position: fixed; inset: 0; background: rgba(255,255,255,.9); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 7vh 16px 7vh; }
@@ -130,8 +125,6 @@ textarea { width: 100%; min-height: 110px; border: 1px solid #000; border-radius
 .points li.got::before { content: "✓"; font-weight: 700; }
 `;
 
-const RULE = `color-mix(in srgb, ${ACCENT} 22%, #fff)`;
-
 /** What goes inside the cards that fold out of the eye (see eyeblock.ts). */
 export const BLOCK_CSS = `
 .sheet .prompts { margin: 0; }
@@ -160,7 +153,6 @@ export class Overlay {
   readonly shadow: ShadowRoot;
   readonly layer: HTMLElement;
   readonly fixed: HTMLElement;
-  private popover: { el: HTMLElement; onClose?: () => void } | null = null;
 
   constructor() {
     this.host = document.createElement("mnemo-overlay");
@@ -170,58 +162,13 @@ export class Overlay {
     this.fixed = h("div", { class: "ui fixed" });
     this.shadow.append(h("style", { text: CSS }), this.layer, this.fixed);
     document.documentElement.append(this.host);
-    document.addEventListener("mousedown", this.onOutside, true);
-    document.addEventListener("keydown", this.onKey, true);
   }
 
   contains(e: Event) {
     return e.composedPath().includes(this.host);
   }
 
-  showPopover(el: HTMLElement, onClose?: () => void) {
-    this.closePopover();
-    this.popover = { el, onClose };
-    this.layer.append(el);
-  }
-
-  closePopover() {
-    const p = this.popover;
-    this.popover = null;
-    if (p) {
-      p.el.remove();
-      p.onClose?.();
-    }
-  }
-
-  hasPopover(el?: HTMLElement) {
-    return el ? this.popover?.el === el : this.popover !== null;
-  }
-
-  private onOutside = (e: MouseEvent) => {
-    if (this.popover && !this.contains(e)) this.closePopover();
-  };
-
-  private onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && this.popover) this.closePopover();
-  };
-
   destroy() {
-    document.removeEventListener("mousedown", this.onOutside, true);
-    document.removeEventListener("keydown", this.onKey, true);
     this.host.remove();
   }
-}
-
-/** Places a popover card near a document-coordinate point, keeping it on screen horizontally. */
-export function placeCard(card: HTMLElement, anchorRight: number, top: number, width = 340) {
-  const minX = window.scrollX + 8;
-  const maxX = window.scrollX + document.documentElement.clientWidth - width - 8;
-  const x = Math.max(minX, Math.min(maxX, anchorRight - width));
-  card.style.left = `${x}px`;
-  card.style.top = `${top}px`;
-  card.style.width = `${width}px`;
-}
-
-export function closeButton(onClick: () => void) {
-  return h("button", { class: "close", text: "×", attrs: { "aria-label": "Close", title: "Close (Esc)" }, on: { click: onClick } });
 }

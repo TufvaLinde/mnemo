@@ -2,14 +2,13 @@
 
 export const DEFAULT_ACCENT = "#ff00ff";
 
+/** Full-strength neons only: their faint tints (the card backgrounds) are the pastels. Anything else goes through the custom picker. */
 export const ACCENT_PRESETS: { name: string; value: string }[] = [
   { name: "Magenta", value: "#ff00ff" },
-  { name: "Red", value: "#ff2a1f" },
-  { name: "Orange", value: "#ff7a00" },
-  { name: "Blue", value: "#2450ff" },
-  { name: "Green", value: "#0a9b5a" },
-  { name: "Grey", value: "#8a8a8a" },
-  { name: "Black", value: "#000000" },
+  { name: "Acid lime", value: "#b6ff00" },
+  { name: "Turquoise", value: "#00ffcc" },
+  { name: "Electric cyan", value: "#00e5ff" },
+  { name: "Ultramarine", value: "#4400ff" },
 ];
 
 /** CSS that reads the accent from the page (set by applyAccent), falling back to the default. */

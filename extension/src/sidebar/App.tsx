@@ -109,7 +109,11 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
 
   return (
     <div className="shell">
-      <Header active={!!tab} progress={tab?.progress ?? 0} />
+      <Header
+        active={!!tab}
+        progress={tab?.progress ?? 0}
+        onToggle={tabId === null ? null : () => void send({ type: tab ? "mnemo:deactivate" : "mnemo:activate", tabId })}
+      />
       <nav className="tabs">
         {VIEWS.map((v) => (
           <button key={v.id} className={view === v.id ? "tab on" : "tab"} onClick={() => setView(v.id)}>
@@ -133,7 +137,6 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
               page={page}
               host={host}
               onJump={(position) => tabId !== null && void send({ type: "mnemo:scroll_to", tabId, position })}
-              onStop={() => tabId !== null && void send({ type: "mnemo:deactivate", tabId })}
               onDisableSite={() => tabId !== null && host && void send({ type: "mnemo:disable_site", tabId, host })}
             />
           ) : (
@@ -146,17 +149,26 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
   );
 }
 
-function Header({ active, progress }: { active: boolean; progress: number }) {
+/** No wordmark: Firefox already names the sidebar. The switch turns mnemo on or off for this page. */
+function Header({ active, progress, onToggle }: { active: boolean; progress: number; onToggle: (() => void) | null }) {
   return (
-    <>
-      <header className="brand">
-        <Wordmark />
-        <span className="live">{active ? "on" : "off"}</span>
-      </header>
+    <header className="top">
       <div className="progress" aria-hidden>
         <div style={{ width: `${Math.round(progress * 100)}%` }} />
       </div>
-    </>
+      <button
+        role="switch"
+        aria-checked={active}
+        aria-label="mnemo on this page"
+        title={active ? "Stop mnemo on this page" : "Start mnemo on this page"}
+        className={active ? "power on" : "power"}
+        disabled={!onToggle}
+        onClick={() => onToggle?.()}
+      >
+        <span className="knob" aria-hidden />
+        {active ? "on" : "off"}
+      </button>
+    </header>
   );
 }
 

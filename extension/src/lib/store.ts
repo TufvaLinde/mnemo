@@ -8,6 +8,8 @@ import type { RecallSet, SectionAnalysis } from "./schemas";
 
 export interface Settings {
   mode: "trial" | "own";
+  /** Provider for a reader-owned API key. Older installs default to Anthropic. */
+  apiProvider: "anthropic" | "runware";
   apiKey: string | null;
   /** Random id for this install; the trial service counts usage against it. */
   installId: string;
@@ -97,7 +99,7 @@ export interface ConceptRecord {
   createdAt: number;
 }
 
-const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiKey: null, autoStart: true, disabledSites: [], stickUrl: null, accent: DEFAULT_ACCENT, blurWhileAsked: true };
+const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiProvider: "anthropic", apiKey: null, autoStart: true, disabledSites: [], stickUrl: null, accent: DEFAULT_ACCENT, blurWhileAsked: true };
 
 export const pageKey = (url: string) => `page:${normalizeUrl(url)}`;
 

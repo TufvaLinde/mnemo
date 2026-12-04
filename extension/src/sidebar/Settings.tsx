@@ -12,6 +12,8 @@ import { send } from "./App";
 export function SettingsView({ settings, detailed = false }: { settings: Settings; detailed?: boolean }) {
   const [trial, setTrial] = useState<TrialStatus | null>(null);
   const [key, setKey] = useState("");
+  const [provider, setProvider] = useState<"anthropic" | "runware">(settings.apiProvider ?? "anthropic");
+  const [editingKey, setEditingKey] = useState(settings.mode !== "own");
   const [keyState, setKeyState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [erase, setErase] = useState(false);
   const [stick, setStick] = useState("");
@@ -30,17 +32,20 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
     if (settings.mode === "trial") void send<TrialStatus>({ type: "mnemo:trial_status" }).then(setTrial);
   }, [settings.mode]);
 
+  useEffect(() => setProvider(settings.apiProvider ?? "anthropic"), [settings.apiProvider]);
+
   const saveKey = async () => {
     const k = key.trim();
     if (!k) return;
     setKeyState({ busy: true, error: null });
-    const r = await send<Reply<unknown>>({ type: "mnemo:check_key", key: k });
+    const r = await send<Reply<unknown>>({ type: "mnemo:check_key", key: k, provider });
     if (!r.ok) {
       setKeyState({ busy: false, error: r.error });
       return;
     }
-    await updateSettings({ mode: "own", apiKey: k });
+    await updateSettings({ mode: "own", apiProvider: provider, apiKey: k });
     setKey("");
+    setEditingKey(false);
     setKeyState({ busy: false, error: null });
   };
 
@@ -88,33 +93,41 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
         )}
       </Section>
 
-      <Section title="Claude" detailed={detailed} explain={EXPLAIN.claude}>
-        {settings.mode === "own" && settings.apiKey ? (
+      <Section title="AI account" detailed={detailed} explain={EXPLAIN.ai}>
+        {settings.mode === "own" && settings.apiKey && !editingKey ? (
           <div className="row between">
-            <span className="small">Own key …{settings.apiKey.slice(-4)}</span>
+            <span className="small">Connected to {settings.apiProvider === "runware" ? "Runware" : "Anthropic"} · key …{settings.apiKey.slice(-4)}</span>
+            <button className="link" onClick={() => setEditingKey(true)}>
+              Change
+            </button>
             <button className="link" onClick={() => void updateSettings({ mode: "trial", apiKey: null })}>
-              Remove
+              Use trial
             </button>
           </div>
         ) : (
           <>
-            <p className="small muted">{trial === null ? "Checking trial…" : (trialLeft ?? trial.message)}</p>
+            {settings.mode === "trial" && <p className="small muted">{trial === null ? "Checking trial…" : (trialLeft ?? trial.message)}</p>}
+            <div className="segmented provider-choice" role="group" aria-label="AI provider">
+              <button className={provider === "anthropic" ? "on" : ""} onClick={() => setProvider("anthropic")}>Anthropic</button>
+              <button className={provider === "runware" ? "on" : ""} onClick={() => setProvider("runware")}>Runware</button>
+            </div>
             <div className="inline">
               <input
                 type="password"
                 value={key}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="Anthropic key sk-ant-…"
-                aria-label="Anthropic API key"
+                placeholder={provider === "runware" ? "Runware API key" : "Anthropic key sk-ant-…"}
+                aria-label={provider === "runware" ? "Runware API key" : "Anthropic API key"}
                 onChange={(e) => setKey(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && void saveKey()}
               />
               <button className="ghost" onClick={() => void saveKey()} disabled={!key.trim() || keyState.busy}>
-                {keyState.busy ? "…" : "Save"}
+                {keyState.busy ? "…" : "Connect"}
               </button>
             </div>
             {keyState.error && <p className="error">{keyState.error}</p>}
+            {settings.mode === "own" && <button className="link" onClick={() => { setEditingKey(false); setKey(""); }}>Cancel</button>}
           </>
         )}
       </Section>
@@ -204,9 +217,9 @@ function AccentPicker({ value }: { value: string }) {
 const EXPLAIN = {
   accent: (
     <p>
-      The colour of the recall mark, the underline on words you looked up, and mnemo's other highlights. A loud colour makes the recall
-      blocks hard to miss. A quieter one (grey, black, blue) is easier on long reads. The mark is a heavy shape, so it still stands out
-      in a calm colour.
+      The colour of the recall mark, the underline on words you looked up, and mnemo's other highlights. The presets are all neons, so
+      the recall blocks are hard to miss, and their faint tint behind cards keeps long reads calm. The last swatch picks any colour
+      you like.
     </p>
   ),
   blur: (
@@ -228,15 +241,15 @@ const EXPLAIN = {
       </p>
     </>
   ),
-  claude: (
+  ai: (
     <>
       <p>
-        mnemo uses Claude to write recall questions and quizzes and to explain words. A free trial covers your first few articles. Calls
-        go through mnemo's trial service, which keeps nothing but a usage count.
+        mnemo uses Claude to write recall questions and quizzes and to explain words. Runware's Anthropic-compatible API lets you use
+        your Runware balance for those calls.
       </p>
       <p>
-        After the trial, paste your own Anthropic API key (from console.anthropic.com). It stays in this browser. Calls then go straight
-        from this browser to Anthropic and are billed to your account.
+        Choose Anthropic or Runware, then connect that account's API key. The key stays in this browser; mnemo sends requests directly
+        to the provider you chose. You can also use mnemo's trial when its service is available.
       </p>
     </>
   ),
@@ -255,7 +268,7 @@ const EXPLAIN = {
   data: (s: Settings) => (
     <p>
       Your reading progress and vocabulary are stored only in this browser. mnemo never stores article text. To write questions, it
-      sends the section you just read to Claude ({s.mode === "own" ? "directly to Anthropic" : "through the trial service"}).
+      sends the section you just read to Claude ({s.mode === "own" ? `directly to ${s.apiProvider === "runware" ? "Runware" : "Anthropic"}` : "through the trial service"}).
       {s.stickUrl && " Quiz questions, your results and looked-up words also go to your Stick space."} Erasing clears your progress and
       vocabulary. It keeps your settings.
     </p>

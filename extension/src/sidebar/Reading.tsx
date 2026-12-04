@@ -6,11 +6,10 @@ interface Props {
   page: PageRecord | null;
   host: string | null;
   onJump: (p: number) => void;
-  onStop: () => void;
   onDisableSite: () => void;
 }
 
-export function ReadingView({ tab, page, host, onJump, onStop, onDisableSite }: Props) {
+export function ReadingView({ tab, page, host, onJump, onDisableSite }: Props) {
   const sections = page?.sections ?? [];
   const read = (i: number) => tab.completed.includes(i) || !!sections[i]?.read;
   const readCount = sections.filter((_, i) => read(i)).length;
@@ -50,14 +49,13 @@ export function ReadingView({ tab, page, host, onJump, onStop, onDisableSite }: 
       </ol>
 
 
-      <div className="row small footer-actions">
-        <button className="link" onClick={onStop}>Stop</button>
-        {tab.auto && host && (
+      {tab.auto && host && (
+        <div className="row small footer-actions">
           <button className="link" onClick={onDisableSite}>
             Never start on {host}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,12 @@
 
 **A Firefox reading companion that helps you remember what you read.** mnemo puts short recall prompts, quizzes and word explanations inside the page, so you can keep reading instead of switching to a separate study app.
 
+## Install
+
+mnemo is submitted to Firefox Add-ons and awaiting review. Once it's approved it will be at
+[addons.mozilla.org/firefox/addon/mnemo](https://addons.mozilla.org/firefox/addon/mnemo/). It needs Firefox 142 or newer
+on desktop.
+
 ## How it works
 
 When you finish an eligible section, an eye-shaped recall mark appears below it. Open the eye to see a few questions grounded in that section; the text can blur while you try to remember. Answer in your head, then close the questions and carry on. There is no typing and no separate chat.

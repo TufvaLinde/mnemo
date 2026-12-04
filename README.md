@@ -1,67 +1,91 @@
 # mnemo
 
-A Firefox extension that reads along with you and makes sure you actually took it in.
-
-- **After each section** a small magenta **?** appears beside its last line. Tap it and mnemo asks two to four recall
-  questions whose answers are in the section you just read. You answer in your head; there is nothing to type.
-- **At the end of long chapters and of the page** there is a *Quiz yourself* bar: a short multiple-choice quiz,
-  then one longer question that makes you apply what you read (writing an answer is optional; if you do, it's graded).
-- **Select any word** you don't understand and choose **Explain**: mnemo explains it in context, underlines it and adds
-  it to your vocabulary.
-- **The panel is optional.** The toolbar button opens it: reading progress per section, quiz score, vocabulary.
-
-mnemo starts by itself on pages that read like articles or docs (never on mail, chat, search, feeds, shopping, docs
-editors), works inside reader apps like Feedly, and can be switched off per site.
-
-```
-mnemo/
-  extension/   the Firefox extension (TypeScript, React panel, esbuild). All reading logic runs here.
-  worker/      the free-trial service: a Cloudflare Worker that forwards Claude calls and counts usage.
-  hooks/       Claude Code capture hook (for Stick, a separate project)
-  backend/     the earlier Python backend. No longer used by the extension; kept for reference.
-  docs/        demo articles and earlier design notes
-```
+**A Firefox reading companion that helps you remember what you read.** mnemo puts short recall prompts, quizzes and word explanations inside the page, so you can keep reading instead of switching to a separate study app.
 
 ## How it works
 
-Everything mnemo remembers (progress, recalled sections, quiz answers, vocabulary) lives in `browser.storage.local`.
-Article text is never stored: it stays in memory while the tab is open.
+When you finish an eligible section, an eye-shaped recall mark appears below it. Open the eye to see a few questions grounded in that section; the text can blur while you try to remember. Answer in your head, then close the questions and carry on. There is no typing and no separate chat.
 
-Model calls happen in the extension's background script, one section at a time **after you've read it**, so the cost
-follows what you actually read. Claude Haiku 5.5 handles analysis, recall questions, quizzes and lookups; Claude
-Sonnet 5.5 writes the longer applied question and grades written answers.
+Long chapters and pages can also have a quiz block. It asks multiple-choice questions and, in some cases, a longer question you can answer in writing for feedback. Select a word or phrase and choose **Explain** to get an explanation in context and save it to **Vocabulary**.
 
-Two ways to pay for those calls:
+mnemo starts automatically on article-like pages by default. You can switch automatic start off, disable mnemo for a particular site, or start it manually from the toolbar. It does not run in private windows.
 
-- **Your own Anthropic key** (Settings): calls go straight from the browser to Anthropic.
-- **Free trial**: calls go to the Worker in `worker/`, which adds mnemo's key, forwards them to Claude (through Runware
-  or Anthropic), and stops when the install's trial credit, the per-IP daily cap or the monthly budget is used up. It
-  stores usage counters only: no text, no plain IP addresses.
+The browser side panel has three views:
 
-A full article with a quiz and a graded answer costs about $0.02.
+- **Reading** — page progress, section outline, recalled sections and quiz results.
+- **Vocabulary** — concepts and words from your reading, with their descriptions and any saved explanation.
+- **Settings** — accent colour, automatic start, text blur, AI provider, optional Stick connection and data controls.
+
+The eye is mnemo's visual cue, not a question mark. Its default accent is bright magenta; choose another neon preset or any custom colour in Settings.
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/amo/screenshot-4.png" alt="mnemo's Reading panel beside recall questions in an article" width="49%">
+  <img src="docs/amo/screenshot-1.png" alt="Three section recall questions with controls to save selected questions" width="49%">
+</p>
+<p align="center"><sub>Recall in the page, with progress and section context in the Reading panel.</sub></p>
+
+<p align="center">
+  <img src="docs/amo/screenshot-2.png" alt="A multiple-choice quiz opened in the page" width="49%">
+  <img src="docs/amo/screenshot-3.png" alt="mnemo's learning and vocabulary views" width="49%">
+</p>
+<p align="center"><sub>Page quizzes and mnemo's Reading and Vocabulary views.</sub></p>
+
+## What mnemo remembers
+
+Reading progress, section summaries and concepts, recall questions, quiz results, vocabulary and settings are kept in Firefox's local extension storage. Article text is held in memory while its tab is open; it is not saved.
+
+To generate questions and explanations, mnemo sends the relevant section text and request details to the AI provider you choose. With your own Anthropic or Runware key, the request goes directly from the browser to that provider. With the free trial, it goes through mnemo's Worker service. Page URLs are not sent with these model requests. See the [privacy policy](docs/privacy.md) for the full details.
+
+The optional Stick connection is off until you connect it. It can send selected recall questions, quiz results and other learning activity to your Stick space. mnemo works without Stick.
+
+## AI access
+
+- **Free trial:** requests go through the Cloudflare Worker in `worker/`. The trial has per-install, per-IP and monthly limits.
+- **Your own key:** add an Anthropic or Runware API key in **Settings**; that provider bills you directly.
+
+## Repository layout
+
+```text
+mnemo/
+  extension/   Firefox extension (TypeScript, React panel, esbuild)
+  worker/      Cloudflare Worker for the limited free trial
+  hooks/       Optional Stick-related capture hook (Stick is a separate project)
+  backend/     Earlier Python backend, retained for reference; not used by the extension
+  docs/        Product notes, privacy policy, screenshots and release materials
+```
 
 ## Development
 
-```sh
-# Trial Worker, locally (needs RUNWARE_API_KEY or ANTHROPIC_API_KEY in worker/.dev.vars, plus IP_SALT)
-cd worker && npm install && npm run db:local && npm run dev      # http://localhost:8787
-npm test                                                          # Worker unit tests
+Run the trial Worker locally (requires `RUNWARE_API_KEY` or `ANTHROPIC_API_KEY`, plus `IP_SALT`, in `worker/.dev.vars`):
 
-# Extension
-cd extension && npm install && npm run build && npm run firefox   # Firefox with mnemo loaded
+```sh
+cd worker
+npm install
+npm run db:local
+npm run dev                 # http://localhost:8787
+npm test
+```
+
+Build and run the extension against that local Worker:
+
+```sh
+cd extension
+npm install
+MNEMO_WORKER_URL=http://localhost:8787 npm run build
+npm run firefox
 npm run typecheck
 ```
 
-To load it into your own Firefox instead: `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** →
-`extension/dist/manifest.json` (removed again when Firefox restarts; see signing below).
+Plain `npm run build` uses the deployed Worker URL configured in `extension/build.mjs`. To load the build manually, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select `extension/dist/manifest.json`. Firefox removes temporary add-ons when it restarts.
 
 ## Deploying
 
-1. **Worker** (once): `cd worker && npx wrangler d1 create mnemo-trial`, put the printed `database_id` into
-   `wrangler.jsonc`, then `npm run db:remote`, `npx wrangler secret put RUNWARE_API_KEY` (or `ANTHROPIC_API_KEY` with
-   `UPSTREAM` set to `anthropic`), `npx wrangler secret put IP_SALT` (any random string), `npm run deploy`.
-   Trial size and budgets are the `vars` in `wrangler.jsonc`.
-2. **Extension**: `MNEMO_WORKER_URL=https://mnemo-trial.<you>.workers.dev npm run build:prod`.
-3. **Signing / Mozilla store**: create API credentials at addons.mozilla.org (Developer Hub → Manage API Keys), export
-   them as `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET`, then `npm run sign` for a self-distributed signed `.xpi`. For the
-   public listing, submit `dist/` plus `npm run source-zip` (reviewers rebuild from `README-build.md`).
+1. **Worker (once):** create the D1 database with `npx wrangler d1 create mnemo-trial`, put the printed `database_id` in `wrangler.jsonc`, then run `npm run db:remote`. Add `RUNWARE_API_KEY` (or `ANTHROPIC_API_KEY` with `UPSTREAM` set to `anthropic`) and `IP_SALT` as Wrangler secrets, then run `npm run deploy`. Trial limits and budgets are set in `wrangler.jsonc`.
+2. **Extension:** run `npm run build`. The default Worker URL is in `extension/build.mjs`; change it there if you deploy your own Worker.
+3. **Signing / Mozilla Add-ons:** create API credentials in the Add-ons Developer Hub and export them as `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET`, then run `npm run sign` for a signed, self-distributed `.xpi`. For a public listing, submit `dist/` and the source package from `npm run source-zip`; reviewers rebuild from `README-build.md`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

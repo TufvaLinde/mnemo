@@ -16,17 +16,6 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
   const [editingKey, setEditingKey] = useState(settings.mode !== "own");
   const [keyState, setKeyState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [erase, setErase] = useState(false);
-  const [stick, setStick] = useState("");
-  const [stickState, setStickState] = useState<{ busy: boolean; error: string | null; paused: boolean }>({ busy: false, error: null, paused: false });
-
-  const connectStick = async () => {
-    if (!stick.trim()) return;
-    setStickState({ busy: true, error: null, paused: false });
-    const r = await send<Reply<{ captureEnabled: boolean }>>({ type: "mnemo:connect_stick", url: stick.trim() });
-    if (!r.ok) return setStickState({ busy: false, error: r.error, paused: false });
-    setStick("");
-    setStickState({ busy: false, error: null, paused: !r.data.captureEnabled });
-  };
 
   useEffect(() => {
     if (settings.mode === "trial") void send<TrialStatus>({ type: "mnemo:trial_status" }).then(setTrial);
@@ -132,39 +121,6 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
         )}
       </Section>
 
-      <Section title="Stick" detailed={detailed} explain={EXPLAIN.stick}>
-        {settings.stickUrl ? (
-          <>
-            <div className="row between">
-              <span className="small">Connected · {new URL(settings.stickUrl).host}</span>
-              <button className="link" onClick={() => void updateSettings({ stickUrl: null })}>
-                Disconnect
-              </button>
-            </div>
-            {stickState.paused && <p className="error">Capture is paused in your Stick space.</p>}
-          </>
-        ) : (
-          <>
-            <div className="inline">
-              <input
-                type="password"
-                value={stick}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Stick MCP link"
-                aria-label="Stick MCP link"
-                onChange={(e) => setStick(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && void connectStick()}
-              />
-              <button className="ghost" onClick={() => void connectStick()} disabled={!stick.trim() || stickState.busy}>
-                {stickState.busy ? "…" : "Connect"}
-              </button>
-            </div>
-            {stickState.error && <p className="error">{stickState.error}</p>}
-          </>
-        )}
-      </Section>
-
       <Section title="Data" detailed={detailed} explain={EXPLAIN.data(settings)}>
         <button className="link" onClick={() => void eraseAll()}>
           {erase ? "Click again to erase everything" : "Erase everything mnemo remembers"}
@@ -253,26 +209,13 @@ const EXPLAIN = {
       </p>
     </>
   ),
-  stick: (
-    <>
-      <p>
-        Optional. Stick brings back what you read later, with spaced repetition (for example, quiz questions on Telegram). When you
-        connect it, quizzes you finish, written answers and words you look up are sent to your Stick space.
-      </p>
-      <p>
-        To connect, open your Stick space and copy the link under “MCP link for any compatible agent”. It looks like
-        https://…/mcp/…. Keep it private: anyone with the link can write to your space.
-      </p>
-    </>
-  ),
   data: (s: Settings) => (
     <p>
       Your reading progress and vocabulary are stored only in this browser. mnemo never stores article text. To write questions, it
       sends the section you just read, the page title and related terms from your earlier reading to Claude (
       {s.mode === "own" ? `directly to ${s.apiProvider === "runware" ? "Runware" : "Anthropic"}` : "through the trial service"}).
-      Words you select and answers you write are sent the same way. mnemo does not run in private windows.
-      {s.stickUrl && " Quiz questions, your results and looked-up words also go to your Stick space."} Erasing clears your progress and
-      vocabulary. It keeps your settings.
+      Words you select and answers you write are sent the same way. mnemo does not run in private windows. Erasing clears your progress
+      and vocabulary. It keeps your settings.
     </p>
   ),
 };

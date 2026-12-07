@@ -20,8 +20,15 @@ export interface RecallOut {
   position: number;
   heading: string;
   questions: string[];
-  /** Indexes of the questions you already saved. */
-  saved: number[];
+}
+
+/** A recall or quiz block on the page, as the panel lists it. `key` is "r:<section>" or "q:<quiz block>". */
+export interface PanelItem {
+  key: string;
+  kind: "recall" | "quiz";
+  scope?: "chapter" | "page";
+  heading: string;
+  positions: number[];
 }
 
 export interface QuizItemOut {
@@ -67,7 +74,8 @@ export interface LookupRef {
 /** Fire-and-forget events from the page. */
 export type ContentEvent =
   | { type: "mnemo:article"; article: Article; auto: boolean }
-  | { type: "mnemo:progress"; position: number; progress: number; completed: number[] }
+  | { type: "mnemo:progress"; progress: number; completed: number[] }
+  | { type: "mnemo:items"; items: PanelItem[] }
   | { type: "mnemo:section_complete"; position: number }
   | { type: "mnemo:stopped" };
 
@@ -76,7 +84,6 @@ export type ContentRequest =
   | { type: "mnemo:hello"; url: string }
   | { type: "mnemo:recall"; position: number }
   | { type: "mnemo:recalled"; position: number }
-  | { type: "mnemo:recall_save"; position: number; saved: number[] }
   | { type: "mnemo:quiz"; scope: "chapter" | "page"; positions: number[]; count: number }
   | { type: "mnemo:quiz_answer"; quizId: string; itemId: string; choice: number }
   | { type: "mnemo:applied"; positions: number[] }
@@ -105,5 +112,5 @@ export type PageCommand =
   | PageMeta
   | { type: "mnemo:start" }
   | { type: "mnemo:stop" }
-  | { type: "mnemo:scroll_to"; position: number }
+  | { type: "mnemo:scroll_to"; key: string }
   | { type: "mnemo:ping" };

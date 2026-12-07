@@ -136,13 +136,13 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
               tab={tab}
               page={page}
               host={host}
-              onJump={(position) => tabId !== null && void send({ type: "mnemo:scroll_to", tabId, position })}
+              onJump={(key) => tabId !== null && void send({ type: "mnemo:scroll_to", tabId, key })}
               onDisableSite={() => tabId !== null && host && void send({ type: "mnemo:disable_site", tabId, host })}
             />
           ) : (
             <Inactive error={tabError} onActivate={() => tabId !== null && void send({ type: "mnemo:activate", tabId })} />
           ))}
-        {view === "vocabulary" && <VocabularyView concepts={concepts} pageUrl={tab?.url ?? null} />}
+        {view === "vocabulary" && <VocabularyView concepts={concepts} page={tab ? page : null} />}
         {view === "settings" && settings && <SettingsView settings={settings} />}
       </main>
     </div>
@@ -217,9 +217,10 @@ function Guide() {
       </p>
       <h3>The panel</h3>
       <p>
-        Open it with the toolbar button or Alt+Shift+M. <strong>Reading</strong> shows your progress through the page and a summary
-        of each section you've read. Click a section to jump to it. <strong>Vocabulary</strong> lists the concepts and words you've
-        met. <em>Solid</em> means you've shown you know a concept, and a <em>gap</em> means a quiz showed you don't know it yet.
+        Open it with the toolbar button or Alt+Shift+M. <strong>Reading</strong> has a card for each recall and quiz on the page.
+        Once you've opened one, its card shows the questions, and for a quiz how you answered. Click a card to jump to it.{" "}
+        <strong>Vocabulary</strong> shows the key terms of the page you're on and every word you've looked up. <em>Solid</em> means
+        you've shown you know a term, and a <em>gap</em> means a quiz showed you don't know it yet.
       </p>
     </section>
   );

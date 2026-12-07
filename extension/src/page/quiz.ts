@@ -1,4 +1,4 @@
-import type { AppliedQuestion, EvaluationOut, QuizItemOut, QuizOut, QuizResultOut } from "../lib/contract";
+import type { AppliedQuestion, EvaluationOut, PanelItem, QuizItemOut, QuizOut, QuizResultOut } from "../lib/contract";
 import { blurFor, unblurFor } from "./blur";
 import { insertionPoint, type QuizRange, type TrackedSection } from "./extract";
 import { EyeBlock } from "./eyeblock";
@@ -50,6 +50,15 @@ export class QuizBlocks {
       unblurFor(b);
     }
     this.paint(i);
+  }
+
+  /** The quiz blocks on the page, for the panel's list. */
+  items(): PanelItem[] {
+    return this.ranges.map((r, i) => ({ key: `q:${i}`, kind: "quiz", scope: r.scope, heading: r.scope === "page" ? "The whole page" : r.heading, positions: r.positions }));
+  }
+
+  host(i: number): Element | undefined {
+    return this.blocks[i]?.eye.host;
   }
 
   destroy() {
@@ -164,9 +173,7 @@ class QuizSheet {
       h(
         "p",
         { class: "hint" },
-        right === this.answered.length
-          ? "All right. mnemo will space out reviews of these."
-          : "The ones you missed are saved, and mnemo will bring them back.",
+        right === this.answered.length ? "All right." : "Your answers are in the panel, with the ones you missed marked.",
       ),
       h(
         "ul",

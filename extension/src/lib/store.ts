@@ -15,8 +15,6 @@ export interface Settings {
   installId: string;
   autoStart: boolean;
   disabledSites: string[];
-  /** Private Stick MCP link (optional). Quizzes you finish are sent there for spaced repetition. */
-  stickUrl: string | null;
   /** Accent colour for everything mnemo draws (hex). */
   accent: string;
   /** Blur a section's text while mnemo asks you about it, so you recall instead of rereading. */
@@ -33,10 +31,7 @@ export interface SectionRecord {
   analysis: SectionAnalysis | null;
   analysisError: string | null;
   recall: RecallSet["items"] | null;
-  /** Indexes into `recall` you chose to keep (mnemo's memory). */
-  savedRecall?: number[];
-  /** Saved indexes already queued for Stick, so each goes once. */
-  sentRecall?: number[];
+  /** You opened this section's recall questions. */
   recalled: boolean;
   read: boolean;
 }
@@ -82,6 +77,8 @@ export interface PageRecord {
   createdAt: number;
   updatedAt: number;
   progress: number;
+  /** hashText of the page's headings and text, as last read. */
+  textHash?: string;
   sections: SectionRecord[];
   quizzes: QuizRecord[];
   applied: AppliedRecord[];
@@ -103,7 +100,7 @@ export interface ConceptRecord {
   createdAt: number;
 }
 
-const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiProvider: "anthropic", apiKey: null, autoStart: true, disabledSites: [], stickUrl: null, accent: DEFAULT_ACCENT, blurWhileAsked: true };
+const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiProvider: "anthropic", apiKey: null, autoStart: true, disabledSites: [], accent: DEFAULT_ACCENT, blurWhileAsked: true };
 
 export const pageKey = (url: string) => `page:${normalizeUrl(url)}`;
 

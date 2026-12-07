@@ -6,7 +6,7 @@
  * JSON-RPC over HTTP. Captures are queued in storage and retried, so a flaky connection loses nothing.
  */
 
-import { getConcepts, getPage, getSettings, normalizeUrl, updatePage, type PageRecord } from "./store";
+import { getConcepts, getPage, getSettings, hashText, normalizeUrl, updatePage, type PageRecord } from "./store";
 
 const QUEUE_KEY = "stickQueue";
 const MAX_QUEUED = 100;
@@ -185,13 +185,6 @@ export async function captureLookup(url: string, conceptId: string): Promise<voi
   });
 }
 
-/** Short stable hash, so event ids stay under Stick's 120 characters whatever the URL. */
-function hash(text: string): string {
-  let h = 5381;
-  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36);
-}
-
 /** Recall questions you saved and haven't sent yet: one capture, a card each, answered with mnemo's own answer. */
 export async function captureRecall(url: string, position: number): Promise<void> {
   if (!(await getSettings()).stickUrl) return;
@@ -203,7 +196,7 @@ export async function captureRecall(url: string, position: number): Promise<void
   if (!fresh.length) return;
   await enqueue({
     ...base(page),
-    event_id: `recall:${hash(normalizeUrl(url))}:${position}:${fresh.join("-")}`,
+    event_id: `recall:${hashText(normalizeUrl(url))}:${position}:${s.hash ?? ""}:${fresh.join("-")}`,
     title: clip(`Recall: ${s.heading}`, 200),
     user_message: clip(`Saved recall questions on "${s.heading}" while reading "${page.title}" with mnemo.`, 2000),
     summary: clip(s.analysis?.summary || `Recall questions on "${s.heading}" from "${page.title}".`, 8000),

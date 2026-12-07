@@ -48,7 +48,6 @@ export interface AppliedQuestion {
   id: string;
   kind: "apply" | "explain";
   question: string;
-  buildsOn: { name: string; firstSeenIn: string | null }[];
 }
 
 export type EvaluationOut = Evaluation;

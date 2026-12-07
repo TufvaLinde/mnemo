@@ -194,7 +194,6 @@ class QuizSheet {
 
   private appliedBlock(q: AppliedQuestion): HTMLElement {
     const box = h("div", { class: "applied" });
-    const src = q.buildsOn.map((c) => `Builds on ${c.name}${c.firstSeenIn ? ` from “${c.firstSeenIn}”` : ""}`).join(" · ");
     const textarea = h("textarea", { attrs: { placeholder: "Think it through. Or write it out here and mnemo will give you feedback.", rows: "4" } });
     const submit = h("button", { class: "btn", text: "Get feedback", attrs: { disabled: "" } });
     const thought = h("button", { class: "btn ghost", text: "I thought it through" });
@@ -231,7 +230,6 @@ class QuizSheet {
     const parts: (Node | string | false)[] = [
       h("div", { class: "label" }, h("span", { class: "dot" }), q.kind === "explain" ? "Explain" : "Apply it"),
       h("p", { class: "q", text: q.question }),
-      !!src && h("p", { class: "src", text: src }),
       textarea,
       actions,
       out,

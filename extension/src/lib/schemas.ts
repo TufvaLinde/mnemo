@@ -39,14 +39,12 @@ export interface AppliedDraft {
   question: string;
   key_points: string[];
   concepts: string[];
-  builds_on: string[];
 }
 export const APPLIED_DRAFT = obj({
   kind: { type: "string", enum: ["apply", "explain"] },
   question: str,
   key_points: strs,
   concepts: strs,
-  builds_on: strs,
 });
 
 export interface Evaluation {

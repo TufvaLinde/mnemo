@@ -28,6 +28,8 @@ export interface SectionRecord {
   heading: string;
   level: number;
   chars: number;
+  /** hashText of the section's text. Missing on records made by 0.1.4 and earlier. */
+  hash?: string;
   analysis: SectionAnalysis | null;
   analysisError: string | null;
   recall: RecallSet["items"] | null;
@@ -56,6 +58,8 @@ export interface QuizRecord {
   positions: number[];
   createdAt: number;
   items: QuizItemRecord[];
+  /** hashText of the page text the quiz was written from. */
+  textHash?: string;
 }
 
 export interface AppliedRecord {
@@ -64,12 +68,12 @@ export interface AppliedRecord {
   question: string;
   keyPoints: string[];
   concepts: string[];
-  buildsOn: { name: string; firstSeenIn: string | null }[];
   positions: number[];
   status: "open" | "answered" | "skipped";
   answer: string | null;
   score: number | null;
   createdAt: number;
+  textHash?: string;
 }
 
 export interface PageRecord {
@@ -117,6 +121,13 @@ export function normalizeUrl(url: string): string {
 
 export function slugify(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 120) || "concept";
+}
+
+/** Short fingerprint of some text (djb2): tells whether a page still says what it said when mnemo worked on it. */
+export function hashText(text: string): string {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
 }
 
 export const newId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);

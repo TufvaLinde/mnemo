@@ -19,8 +19,8 @@ questions and explanations:
 - the text of sections you have read, their headings and the page title;
 - words you select for an explanation, with the text around them;
 - answers you write to longer questions;
-- related material from your earlier reading: concept names and descriptions, the titles of the pages they came from,
-  and questions you were already asked.
+- the names of concepts from your earlier reading, so the same idea isn't saved twice;
+- questions you were already asked about the page, and terms you looked up on it.
 
 Page addresses are not sent for this.
 

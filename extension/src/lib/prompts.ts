@@ -54,8 +54,7 @@ Rules:
   kind "explain": ask why or how something works, connecting two or more ideas from the text.
 - The question must be answerable from the given sections (plus common sense); key_points are the 2-4 points a good
   answer contains, grounded in the text.
-- If the reader knows related concepts from earlier reading (listed), a question that tests the connection or the
-  difference is often the most valuable; list the ones you used in builds_on. Otherwise builds_on is empty.
+- Ask only about what these sections say. Do not bring in ideas, names or terms they do not mention.
 - concepts: names of the concepts from this text the question targets.
 - Never repeat a question the reader was already asked.`;
 

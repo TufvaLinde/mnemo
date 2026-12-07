@@ -115,7 +115,6 @@ p { margin: 0; }
 .applied { border-top: 1px solid #000; margin-top: 28px; padding-top: 20px; }
 .applied + .applied { margin-top: 20px; }
 .applied .q { margin: 10px 0 10px; font-size: 19px; }
-.src { font-size: 12px; color: #555; margin-bottom: 12px; }
 .badge { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border: 1px solid currentColor; padding: 0 4px; margin-right: 4px; }
 textarea { width: 100%; min-height: 110px; border: 1px solid #000; border-radius: 0; padding: 10px 12px; font: 15px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #000; background: #fff; resize: vertical; }
 .verdict { font-size: 17px; font-weight: 700; margin: 16px 0 6px; display: flex; align-items: center; gap: 8px; }

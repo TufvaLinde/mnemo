@@ -10,7 +10,7 @@ import {
   type AppliedDraft, type Evaluation, type LookupResult, type QuizDraft, type RecallSet, type SectionAnalysis,
 } from "./schemas";
 import {
-  ensureConcept, findConcept, getConcepts, getPage, newId, observe, putPage, updateConcepts, updatePage,
+  ensureConcept, findConcept, getConcepts, getPage, hashText, newId, observe, putPage, updateConcepts, updatePage,
   type AppliedRecord, type PageRecord, type QuizItemRecord,
 } from "./store";
 import type { AppliedQuestion, Article, EvaluationOut, QuizOut, QuizResultOut, RecallOut } from "./contract";
@@ -27,24 +27,30 @@ function sectionsText(article: Article, positions: number[]): string {
     .join("\n\n");
 }
 
-/** Create the stored record for a page, or reuse it when you come back to the same article. */
+const pageHash = (article: Article) => hashText(article.sections.map((s) => `${s.heading}\n${s.content}`).join("\n\n"));
+
+/**
+ * Create the stored record for a page, or reuse it when you come back to it. Work on a section is kept only while its
+ * text is the same: after an edit, that section is analysed again.
+ */
 export async function ensurePage(article: Article): Promise<PageRecord> {
   const existing = await getPage(article.url);
-  const same =
-    existing &&
-    existing.sections.length === article.sections.length &&
-    existing.sections.every((s, i) => s.heading === article.sections[i].heading);
-  if (existing && same) return existing;
+  const sections = article.sections.map((s) => {
+    const hash = hashText(s.content);
+    // Older records have no hash: the heading and length are the best evidence that the text is unchanged.
+    const old = existing?.sections.find((o) => o.heading === s.heading && (o.hash ? o.hash === hash : o.chars === s.content.length));
+    return {
+      ...(old ?? { analysis: null, analysisError: null, recall: null, recalled: false, read: false }),
+      position: s.position, heading: s.heading, level: s.level, chars: s.content.length, hash,
+    };
+  });
   const page: PageRecord = {
     url: article.url,
     title: article.title,
     createdAt: existing?.createdAt ?? Date.now(),
     updatedAt: Date.now(),
     progress: existing?.progress ?? 0,
-    sections: article.sections.map((s) => ({
-      position: s.position, heading: s.heading, level: s.level, chars: s.content.length,
-      analysis: null, analysisError: null, recall: null, recalled: false, read: false,
-    })),
+    sections,
     quizzes: existing?.quizzes ?? [],
     applied: existing?.applied ?? [],
     lookups: existing?.lookups ?? [],
@@ -59,7 +65,9 @@ async function analyzeSection(article: Article, position: number): Promise<void>
   if (s.content.length < MIN_ANALYSIS_CHARS) {
     analysis = { summary: "", testworthy: false, concepts: [], recall: [] };
   } else {
-    const known = Object.values(await getConcepts()).map((c) => c.name).slice(0, 80);
+    // Only names this section itself uses, so a concept from other reading can't be pinned onto this page.
+    const text = s.content.toLowerCase();
+    const known = Object.values(await getConcepts()).map((c) => c.name).filter((n) => text.includes(n.toLowerCase())).slice(0, 80);
     const prompt =
       `Article: ${article.title}\nSection ${position + 1}: ${s.heading}\n\n<section>\n${s.content}\n</section>\n\n` +
       `Learner's known concepts: ${known.length ? known.join(", ") : "(none yet)"}`;
@@ -81,7 +89,7 @@ const inflight = new Map<string, Promise<void>>();
 
 /** Analyse one section once (concurrent callers share the same call). */
 export function analyzeOnce(article: Article, position: number): Promise<void> {
-  const key = `${article.url}#${position}`;
+  const key = `${article.url}#${position}:${hashText(article.sections[position]?.content ?? "")}`;
   let p = inflight.get(key);
   if (!p) {
     p = (async () => {
@@ -137,8 +145,11 @@ export async function quiz(article: Article, scope: "chapter" | "page", position
   const conceptLines = (page?.sections ?? [])
     .filter((s) => positions.includes(s.position))
     .flatMap((s) => (s.analysis?.concepts ?? []).map((c) => `- ${c.name} (section ${s.position + 1}): ${c.definition}`));
-  const lookedUp = (page?.lookups ?? []).map((l) => all[l.conceptId]).filter(Boolean);
-  const asked = (page?.quizzes ?? []).flatMap((q) => q.items.map((i) => i.question));
+  // Only what belongs to the text on the page now: not terms or questions from an earlier version of it.
+  const textHash = pageHash(article);
+  const text = article.sections.map((s) => s.content).join("\n").toLowerCase();
+  const lookedUp = (page?.lookups ?? []).filter((l) => text.includes(l.selected.toLowerCase())).map((l) => all[l.conceptId]).filter(Boolean);
+  const asked = (page?.quizzes ?? []).filter((q) => q.textHash === textHash).flatMap((q) => q.items.map((i) => i.question));
   const prompt =
     `Article: ${article.title}\nScope: ${scope === "page" ? "the whole page" : "one chapter"}\nNumber of questions: ${count}\n\n` +
     `## Sections\n${sectionsText(article, positions)}\n\n## Concepts\n${conceptLines.join("\n") || "(none extracted)"}\n\n` +
@@ -161,7 +172,7 @@ export async function quiz(article: Article, scope: "chapter" | "page", position
   }
   if (!items.length) throw new LlmError("other", "The quiz came back empty. Try again.");
   const id = newId();
-  await updatePage(article.url, (p) => p.quizzes.push({ id, scope, positions, createdAt: Date.now(), items }));
+  await updatePage(article.url, (p) => p.quizzes.push({ id, scope, positions, createdAt: Date.now(), items, textHash }));
   return {
     id, scope,
     items: items.map((i) => ({
@@ -192,29 +203,21 @@ export async function answerQuiz(url: string, quizId: string, itemId: string, ch
 
 export async function applied(article: Article, positions: number[]): Promise<AppliedQuestion> {
   const page = await getPage(article.url);
-  const all = await getConcepts();
+  const textHash = pageHash(article);
   const here = new Set((page?.sections ?? []).flatMap((s) => (s.analysis?.concepts ?? []).map((c) => c.name)));
-  const earlier = Object.values(all)
-    .filter((c) => !c.pages.includes(article.url) && c.firstSeen)
-    .sort((a, b) => (a.mastery ?? 0.5) - (b.mastery ?? 0.5))
-    .slice(0, 25);
-  const asked = (page?.applied ?? []).map((a) => a.question);
+  const asked = (page?.applied ?? []).filter((a) => a.textHash === textHash).map((a) => a.question);
+  // Deliberately nothing from other pages: an old draft read earlier would otherwise come back as a question here.
   const prompt =
     `Article: ${article.title}\n\n## Sections\n${sectionsText(article, positions)}\n\n` +
     `## Concepts in these sections\n${[...here].join(", ") || "(none extracted)"}\n\n` +
-    `## Concepts the reader knows from earlier reading (weakest first)\n${earlier.map((c) => `- ${c.name}: ${c.description} (from “${c.firstSeen?.title}”)`).join("\n") || "(none)"}\n\n` +
     `## Questions already asked (never repeat these)\n${asked.map((q) => `- ${q}`).join("\n") || "(none)"}`;
   const d = await structured<AppliedDraft>("applied", APPLIED_SYSTEM, prompt, APPLIED_DRAFT);
-  const buildsOn = d.builds_on
-    .map((n) => findConcept(all, n))
-    .filter((c): c is NonNullable<typeof c> => !!c && !c.pages.includes(article.url))
-    .map((c) => ({ name: c.name, firstSeenIn: c.firstSeen?.title ?? null }));
   const rec: AppliedRecord = {
     id: newId(), kind: d.kind, question: d.question.trim(), keyPoints: d.key_points, concepts: d.concepts,
-    buildsOn, positions, status: "open", answer: null, score: null, createdAt: Date.now(),
+    positions, status: "open", answer: null, score: null, createdAt: Date.now(), textHash,
   };
   await updatePage(article.url, (p) => p.applied.push(rec));
-  return { id: rec.id, kind: rec.kind, question: rec.question, buildsOn };
+  return { id: rec.id, kind: rec.kind, question: rec.question };
 }
 
 export async function evaluateApplied(article: Article, id: string, answer: string): Promise<EvaluationOut> {

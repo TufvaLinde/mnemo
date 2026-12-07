@@ -2,7 +2,6 @@ import * as brain from "./lib/brain";
 import type { Article, ContentEvent, ContentRequest, Hello, LookupRef, PageMeta, Reply } from "./lib/contract";
 import { LlmError, checkKey, workerUrl } from "./lib/llm";
 import { getConcepts, getPage, getSettings, updatePage, updateSettings } from "./lib/store";
-import { StickError, checkStick, flushStick, validStickUrl } from "./lib/stick";
 import type { BackgroundMessage, Broadcast, TabState, TrialStatus } from "./messages";
 
 /**
@@ -48,7 +47,7 @@ async function pushMeta(tab: Tab) {
 async function register(tabId: number, article: Article, auto: boolean) {
   const tab: Tab = {
     article,
-    state: { tabId, url: article.url, title: article.title, auto, position: 0, progress: 0, completed: [], error: null },
+    state: { tabId, url: article.url, title: article.title, auto, progress: 0, completed: [], items: [], error: null },
   };
   tabs.set(tabId, tab);
   const page = await brain.ensurePage(article);
@@ -147,9 +146,6 @@ async function handleRequest(tabId: number, req: ContentRequest): Promise<unknow
       case "mnemo:recalled":
         await brain.markRecalled(article.url, req.position);
         return null;
-      case "mnemo:recall_save":
-        await brain.saveRecall(article.url, req.position, req.saved);
-        return null;
       case "mnemo:quiz":
         return await brain.quiz(article, req.scope, req.positions, req.count);
       case "mnemo:quiz_answer":
@@ -217,9 +213,17 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
       case "mnemo:progress": {
         const tab = tabs.get(tabId);
         if (tab) {
-          Object.assign(tab.state, { position: msg.position, progress: msg.progress, completed: msg.completed });
+          Object.assign(tab.state, { progress: msg.progress, completed: msg.completed });
           publish(tab);
           scheduleProgress(tab);
+        }
+        return;
+      }
+      case "mnemo:items": {
+        const tab = tabs.get(tabId);
+        if (tab) {
+          tab.state.items = msg.items;
+          publish(tab);
         }
         return;
       }
@@ -242,7 +246,7 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
     case "mnemo:deactivate":
       return browser.tabs.sendMessage(msg.tabId, { type: "mnemo:stop" }).catch(() => forget(msg.tabId));
     case "mnemo:scroll_to":
-      browser.tabs.sendMessage(msg.tabId, { type: "mnemo:scroll_to", position: msg.position }).catch(() => undefined);
+      browser.tabs.sendMessage(msg.tabId, { type: "mnemo:scroll_to", key: msg.key }).catch(() => undefined);
       return;
     case "mnemo:disable_site":
       return getSettings().then(async (s) => {
@@ -254,23 +258,19 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
       return reply(checkKey(msg.key, msg.provider));
     case "mnemo:trial_status":
       return trialStatus();
-    case "mnemo:connect_stick":
-      return reply(connectStick(msg.url));
   }
   return;
 });
 
 browser.tabs.onRemoved.addListener((tabId) => forget(tabId));
 
-/** Check a pasted Stick link really answers before saving it. */
-async function connectStick(raw: string): Promise<{ captureEnabled: boolean }> {
-  const url = validStickUrl(raw);
-  if (!url) throw new StickError("That isn't a Stick MCP link. In your Stick space, copy the one under “MCP link for any compatible agent” (it contains /mcp/).");
-  const status = await checkStick(url);
-  await updateSettings({ stickUrl: url });
-  void flushStick();
-  return status;
+/** Earlier versions could connect to Stick. Drop the saved link and any unsent queue so nothing private lingers. */
+async function forgetStick() {
+  const { settings } = (await browser.storage.local.get("settings")) as { settings?: Record<string, unknown> };
+  if (settings && "stickUrl" in settings) {
+    delete settings.stickUrl;
+    await browser.storage.local.set({ settings });
+  }
+  await browser.storage.local.remove("stickQueue");
 }
-
-// Anything that couldn't be sent to Stick last time goes out on startup.
-void flushStick().catch(() => undefined);
+void forgetStick().catch(() => undefined);

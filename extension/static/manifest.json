@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "mnemo",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Reads along with you: a quick recall check after each section, a quiz at the end, and explanations for words you don't know.",
   "browser_specific_settings": {
     "gecko": {

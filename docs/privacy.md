@@ -1,13 +1,13 @@
 # mnemo privacy policy
 
-Last updated: 4 December 2026
+Last updated: 6 December 2026
 
 mnemo is a Firefox extension that asks you questions about what you read.
 
 ## What stays in your browser
 
 Reading progress, recall questions, quiz results, your written answers, looked-up words and your settings (including
-any API key or Stick link you paste in) are kept in the extension's local storage. Article text is held in memory while
+any API key you paste in) are kept in the extension's local storage. Article text is held in memory while
 the tab is open and is not saved. mnemo does not run in private windows.
 
 ## What is sent, and when
@@ -41,12 +41,6 @@ It does not store article text, titles, selections or answers. It stores:
 - a salted hash of your IP address with that day's total cost, to limit abuse. Rows older than three days are deleted
   when the service next records a request;
 - the total cost per month across all users.
-
-## Stick (optional, off unless you connect it)
-
-If you paste a Stick link in Settings, mnemo sends your Stick space the page address and title, quiz questions and your
-results, saved recall questions, longer questions and your score, and looked-up words with their explanations.
-Disconnect it in Settings to stop.
 
 ## Deleting your data
 

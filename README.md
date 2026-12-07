@@ -18,9 +18,9 @@ mnemo starts automatically on article-like pages by default. You can switch auto
 
 The browser side panel has three views:
 
-- **Reading** — page progress, section outline, recalled sections and quiz results.
-- **Vocabulary** — concepts and words from your reading, with their descriptions and any saved explanation.
-- **Settings** — accent colour, automatic start, text blur, AI provider, optional Stick connection and data controls.
+- **Reading** — a card for each recall and quiz on the page. Cards you've opened show their questions, and quiz cards show how you answered.
+- **Vocabulary** — the key terms of the page you're on, and every word you've looked up, each with its explanation.
+- **Settings** — accent colour, automatic start, text blur, AI provider and data controls.
 
 The eye is mnemo's visual cue, not a question mark. Its default accent is bright magenta; choose another neon preset or any custom colour in Settings.
 
@@ -28,7 +28,7 @@ The eye is mnemo's visual cue, not a question mark. Its default accent is bright
 
 <p align="center">
   <img src="docs/amo/screenshot-4.png" alt="mnemo's Reading panel beside recall questions in an article" width="49%">
-  <img src="docs/amo/screenshot-1.png" alt="Three section recall questions with controls to save selected questions" width="49%">
+  <img src="docs/amo/screenshot-1.png" alt="Three recall questions under a section" width="49%">
 </p>
 <p align="center"><sub>Recall in the page, with progress and section context in the Reading panel.</sub></p>
 
@@ -43,8 +43,6 @@ The eye is mnemo's visual cue, not a question mark. Its default accent is bright
 Reading progress, section summaries and concepts, recall questions, quiz results, vocabulary and settings are kept in Firefox's local extension storage. Article text is held in memory while its tab is open; it is not saved.
 
 To generate questions and explanations, mnemo sends the relevant section text and request details to the AI provider you choose. With your own Anthropic or Runware key, the request goes directly from the browser to that provider. With the free trial, it goes through mnemo's Worker service. Page URLs are not sent with these model requests. See the [privacy policy](docs/privacy.md) for the full details.
-
-The optional Stick connection is off until you connect it. It can send selected recall questions, quiz results and other learning activity to your Stick space. mnemo works without Stick.
 
 ## AI access
 

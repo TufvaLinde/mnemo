@@ -11,8 +11,8 @@ Reading something once rarely makes it stick. Recalling it does. mnemo adds reca
 - **Recall after each section:** two to four questions about what you just read, answered from memory while the section is blurred.
 - **Quizzes:** a multiple-choice quiz at the end of a chapter or page, plus one longer question that applies what you read.
 - **Explanations in context:** select a word or phrase to have it explained as it's used in the text.
-- **Memory:** save questions and words, and review them in the panel with your reading progress.
-- **Optional Stick connection:** send what you save to your own Stick space (a separate project) for spaced repetition.
+- **Panel:** every recall and quiz on the page as a card, showing which you've opened and how you did, plus the page's key
+  terms and every word you've looked up.
 
 mnemo uses Claude, an AI model. It has a limited free trial; after that you need your own Anthropic or Runware API key, billed by that provider. The text you read, words you select and answers you write are sent to Claude to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
 

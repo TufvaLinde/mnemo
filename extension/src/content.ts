@@ -25,7 +25,7 @@ interface Running {
   url: string;
   stop: () => void;
   meta: (m: PageMeta) => void;
-  scrollTo: (position: number) => void;
+  scrollTo: (key: string) => void;
 }
 
 const stripHash = (url: string) => url.split("#")[0];
@@ -33,11 +33,28 @@ const stripHash = (url: string) => url.split("#")[0];
 function run(root: Element, sections: TrackedSection[], auto: boolean): Running {
   const article: Article = { url: stripHash(location.href), title: pickTitle(root), sections: sections.map((s) => s.data) };
   const overlay = new Overlay();
-  const recall = new RecallBlocks(sections);
+  // The panel lists every recall and quiz block, in the order they sit on the page.
+  let itemsTimer: number | undefined;
+  const sendItems = () => {
+    window.clearTimeout(itemsTimer);
+    itemsTimer = window.setTimeout(() => {
+      const items = [...recall.items(), ...quizzes.items()].sort((a, b) => {
+        const x = hostOf(a.key);
+        const y = hostOf(b.key);
+        if (!x || !y) return 0;
+        return x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      });
+      send({ type: "mnemo:items", items });
+    }, 50);
+  };
+  const recall = new RecallBlocks(sections, sendItems);
   const quizzes = new QuizBlocks(quizRanges(sections), sections);
+  const hostOf = (key: string) => {
+    const [kind, n] = key.split(":");
+    return kind === "r" ? recall.host(Number(n)) : quizzes.host(Number(n));
+  };
   const lookup = new Lookup(overlay, root);
 
-  let currentIdx = 0;
   let lastProgressSent = 0;
   let lastSentIdx = -1;
   let scheduled = false;
@@ -51,7 +68,6 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
     sections.forEach((s, i) => {
       if (s.start.isConnected && s.start.getBoundingClientRect().top < vh * 0.45) idx = i;
     });
-    currentIdx = idx;
     const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
     sections.forEach((s, i) => {
       if (s.completed || !s.end.isConnected) return;
@@ -67,7 +83,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
     if (idx !== lastSentIdx || completedNow || now - lastProgressSent > 1500) {
       lastSentIdx = idx;
       lastProgressSent = now;
-      send({ type: "mnemo:progress", position: currentIdx, progress, completed: sections.flatMap((s, i) => (s.completed ? [i] : [])) });
+      send({ type: "mnemo:progress", progress, completed: sections.flatMap((s, i) => (s.completed ? [i] : [])) });
     }
   };
 
@@ -82,6 +98,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
   document.addEventListener("scroll", onScroll, { passive: true, capture: true });
 
   send({ type: "mnemo:article", article, auto });
+  sendItems();
   void showIntroOnce(overlay);
   measure();
 
@@ -89,6 +106,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
     url: article.url,
     stop: () => {
       window.clearInterval(ticker);
+      window.clearTimeout(itemsTimer);
       document.removeEventListener("scroll", onScroll, { capture: true });
       lookup.destroy();
       quizzes.destroy();
@@ -105,7 +123,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
       recall.update();
       lookup.restore(m.lookups);
     },
-    scrollTo: (position) => sections[position]?.start.scrollIntoView({ behavior: "smooth", block: "start" }),
+    scrollTo: (key) => hostOf(key)?.scrollIntoView({ behavior: "smooth", block: "center" }),
   };
 }
 
@@ -187,7 +205,7 @@ function boot() {
         running?.meta(msg);
         return undefined;
       case "mnemo:scroll_to":
-        running?.scrollTo(msg.position);
+        running?.scrollTo(msg.key);
         return undefined;
     }
     return undefined;

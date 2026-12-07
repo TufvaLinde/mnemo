@@ -1,7 +1,6 @@
 /** mnemo's reading logic: analysis, recall prompts, quizzes, the applied question and lookups. Runs in the background. */
 
 import { LlmError, structured } from "./llm";
-import { captureApplied, captureLookup, captureQuiz, captureRecall } from "./stick";
 import {
   ANALYSIS_SYSTEM, APPLIED_SYSTEM, EVALUATOR_SYSTEM, LOOKUP_SYSTEM, QUIZ_SYSTEM, RECALL_SYSTEM,
 } from "./prompts";
@@ -105,23 +104,13 @@ export async function recall(article: Article, position: number): Promise<Recall
   await analyzeOnce(article, position);
   const record = (await getPage(article.url))?.sections[position];
   const cached = record?.recall;
-  if (cached?.length) return { position, heading: s.heading, questions: cached.map((i) => i.question), saved: record?.savedRecall ?? [] };
+  if (cached?.length) return { position, heading: s.heading, questions: cached.map((i) => i.question) };
   const prompt = `Article: ${article.title}\nSection: ${s.heading}\n\n<section>\n${s.content}\n</section>`;
   const set = await structured<RecallSet>("recall", RECALL_SYSTEM, prompt, RECALL_SET);
   const items = set.items.filter((i) => i.question.trim()).slice(0, 4);
   if (!items.length) throw new LlmError("other", "No recall questions came back. Try again.");
   await updatePage(article.url, (p) => (p.sections[position].recall = items));
-  return { position, heading: s.heading, questions: items.map((i) => i.question), saved: [] };
-}
-
-/** Keep the recall questions you picked, and send the new ones to Stick. */
-export async function saveRecall(url: string, position: number, saved: number[]): Promise<void> {
-  await updatePage(url, (p) => {
-    const s = p.sections[position];
-    if (!s?.recall) return;
-    s.savedRecall = [...new Set(saved)].filter((i) => i >= 0 && i < s.recall!.length).sort((a, b) => a - b);
-  });
-  void captureRecall(url, position).catch(() => undefined);
+  return { position, heading: s.heading, questions: items.map((i) => i.question) };
 }
 
 export async function markRecalled(url: string, position: number): Promise<void> {
@@ -186,7 +175,6 @@ export async function answerQuiz(url: string, quizId: string, itemId: string, ch
       if (c) observe(c, correct ? QUIZ_OBSERVATION.right : QUIZ_OBSERVATION.wrong, correct ? [] : [it.explanation]);
     });
   }
-  void captureQuiz(url, quizId).catch(() => undefined); // only sends once every question is answered
   return { correct, answer_index: item.answerIndex, explanation: item.explanation };
 }
 
@@ -239,7 +227,6 @@ export async function evaluateApplied(article: Article, id: string, answer: stri
       if (c && !rec.concepts.includes(c.name)) observe(c, 0.2, ev.missing_points.slice(0, 3));
     }
   });
-  void captureApplied(article.url, id).catch(() => undefined);
   return { ...ev, score };
 }
 
@@ -265,6 +252,5 @@ export async function lookup(article: Article, selected: string, context: string
   await updatePage(article.url, (p) => {
     if (!p.lookups.some((l) => l.selected.toLowerCase() === selected.trim().toLowerCase())) p.lookups.push({ conceptId, selected: selected.trim() });
   });
-  void captureLookup(article.url, conceptId).catch(() => undefined);
   return { ...r, term };
 }

@@ -24,7 +24,7 @@ export class RecallBlocks {
   constructor(private sections: TrackedSection[], private changedList: () => void) {}
 
   private eligible(s: TrackedSection) {
-    return s.words >= MIN_RECALL_WORDS && s.testworthy !== false;
+    return !s.skip && s.words >= MIN_RECALL_WORDS && s.testworthy !== false;
   }
 
   reveal(i: number) {

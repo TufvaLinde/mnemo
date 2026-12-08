@@ -62,7 +62,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
       s.completed = true;
       completedNow = true;
       recall.reveal(i);
-      send({ type: "mnemo:section_complete", position: i });
+      if (!s.skip) send({ type: "mnemo:section_complete", position: i });
     });
     const rootRect = root.getBoundingClientRect();
     const progress = Math.min(1, Math.max(0, -rootRect.top / Math.max(1, rootRect.height - vh)));

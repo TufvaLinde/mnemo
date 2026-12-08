@@ -43,10 +43,10 @@ export function ReadingView({ tab, host, onJump, onDisableSite }: Props) {
             <li key={c.position} className={`stop ${state}`} style={{ "--fill": fill } as CSSProperties}>
               <div className="node">
                 <span className="dot" aria-hidden />
-                <button className="heading" onClick={() => onJump(`s:${c.position}`)} title="Go to this part">
+                <button className={own ? "heading has-eye" : "heading"} onClick={() => onJump(`s:${c.position}`)} title="Go to this part">
                   {c.heading}
+                  {own && <Eye closed={own.opened} />}
                 </button>
-                {own && <EyeButton r={own} onJump={() => onJump(`r:${own.position}`)} />}
               </div>
               {own && <Questions r={own} />}
               {c.recall
@@ -78,14 +78,6 @@ export function ReadingView({ tab, host, onJump, onDisableSite }: Props) {
 
 const label = (r: Recall) => (r.opened ? `Recalled: go to “${r.heading}”` : `Recall waiting: go to “${r.heading}”`);
 
-function EyeButton({ r, onJump }: { r: Recall; onJump: () => void }) {
-  return (
-    <button className={r.opened ? "eye-jump opened" : "eye-jump"} onClick={onJump} title={label(r)} aria-label={label(r)}>
-      <Eye closed={r.opened} />
-    </button>
-  );
-}
-
 function Questions({ r }: { r: Recall }) {
   if (!r.opened || !r.questions.length) return null;
   return (
@@ -108,7 +100,7 @@ function Eye({ closed }: { closed: boolean }) {
           <clipPath id="panel-iris">
             <path d="M2.5 15.5C6.2 10.6 10.6 7.6 16 7.6S25.8 10.6 29.5 15.5V28H2.5Z" />
           </clipPath>
-          <circle className="iris" cx="16" cy="12.4" r="6.4" stroke="none" clipPath="url(#panel-iris)" />
+          <circle cx="16" cy="12.4" r="6.4" fill="currentColor" stroke="none" clipPath="url(#panel-iris)" />
           <path d="M2.5 15.5C6.2 10.6 10.6 7.6 16 7.6S25.8 10.6 29.5 15.5" />
         </>
       )}

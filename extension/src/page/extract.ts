@@ -11,6 +11,8 @@ export interface TrackedSection {
   completed: boolean;
   /** From the backend analysis; null until it has been analysed. */
   testworthy: boolean | null;
+  /** Back matter or a list of links (References, External links, See also…): never recalled or analysed. */
+  skip: boolean;
   recalled: boolean;
 }
 
@@ -45,7 +47,47 @@ export function pickTitle(root: Element): string {
 }
 
 function tracked(data: SectionIn, start: Element, blocks: Element[]): TrackedSection {
-  return { data, start, end: blocks[blocks.length - 1], blocks, words: data.content.split(/\s+/).length, dwellMs: 0, completed: false, testworthy: null, recalled: false };
+  return {
+    data, start, end: blocks[blocks.length - 1], blocks, words: data.content.split(/\s+/).length, dwellMs: 0, completed: false,
+    testworthy: null, skip: nothingToRecall(data.heading, blocks), recalled: false,
+  };
+}
+
+/** Headings of back matter and link lists, in the languages mnemo is most often read in. */
+const BACK_MATTER = new RegExp(
+  "^(" +
+    [
+      // English
+      "references?", "external links?", "see also", "(end|foot)?notes?", "notes and references", "citations?", "bibliography",
+      "sources", "further reading", "works cited", "literature", "acknowledge?ments?", "related( articles| posts| reading| links)?",
+      "comments?", "share( this( article| post)?)?", "about the authors?", "(table of )?contents", "navigation", "read more",
+      // Swedish, German, French, Spanish
+      "referenser", "källor", "externa länkar", "se även", "noter", "fotnoter", "litteratur", "vidare läsning",
+      "einzelnachweise", "weblinks", "siehe auch", "literatur", "anmerkungen", "quellen",
+      "références", "liens externes", "voir aussi", "notes et références", "bibliographie",
+      "referencias", "enlaces externos", "véase también", "bibliografía", "notas",
+    ].join("|") +
+    ")$",
+  "i",
+);
+
+/**
+ * Sections nobody wants to recall: back matter by its heading, or anything that is mostly links or citations (a
+ * reference list, a link roundup, "more from this author").
+ */
+function nothingToRecall(heading: string, blocks: Element[]): boolean {
+  const h = heading.replace(/\[[^\]]*\]/g, "").replace(/[\s:.]+$/, "").trim();
+  if (BACK_MATTER.test(h)) return true;
+  let text = 0;
+  let linked = 0;
+  let cited = 0;
+  for (const b of blocks) {
+    const len = (b.textContent ?? "").trim().length;
+    text += len;
+    for (const a of b.querySelectorAll("a")) linked += (a.textContent ?? "").trim().length;
+    if (b.closest(".references, .reflist, .refbegin, .footnotes, .citation") || b.querySelector("cite")) cited += len;
+  }
+  return text > 0 && (linked / text > 0.5 || cited / text > 0.5);
 }
 
 export function extractSections(root: Element): TrackedSection[] {

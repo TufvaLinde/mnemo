@@ -225,6 +225,9 @@ const EB_CSS = `
 
 /* The quiz's two eyes look around while they wait: is anyone going to take the quiz? */
 .eye .look { transform-box: view-box; }
+/* A section you've already recalled keeps a fainter eye, back to full strength on hover. */
+.done:not(.open) .eye-btn { opacity: .45; }
+.done:not(.open) .eye-btn:hover { opacity: 1; }
 .pair:not(.open):not(.done) .eye .look { animation: look 11s ease-in-out infinite; }
 .pair:not(.open):not(.done) .eye-btn:hover .look { animation-play-state: paused; }
 @keyframes look {

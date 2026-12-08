@@ -4,8 +4,13 @@ export interface TrackedSection {
   data: SectionIn;
   start: Element;
   end: Element;
-  /** The section's text blocks (not its heading): what gets blurred while you're asked about it. */
+  /** The section's text blocks (not its heading): what is read and sent to the model. */
   blocks: Element[];
+  /**
+   * Everything between the section's heading and the next one that could give an answer away: text, sub-headings,
+   * formulas, figures, images, tables and code. This is what blurs while you're asked about it.
+   */
+  cover: Element[];
   words: number;
   dwellMs: number;
   completed: boolean;
@@ -16,7 +21,14 @@ export interface TrackedSection {
   recalled: boolean;
 }
 
-export const BLOCKS = "p, li, pre, blockquote, figcaption, dd, td";
+export const BLOCKS = "p, li, pre, blockquote, figcaption, dt, dd, td, h5, h6";
+/** Blocks that name what follows (definition terms, minor headings): marked as sub-headings in the text the model reads. */
+const SUBHEADS = "dt, h5, h6";
+/** Anything that can hold part of an answer, outermost first. */
+const COVER = [
+  BLOCKS, "dl", "ul", "ol", "table", "figure", "img", "picture", "svg", "video", "canvas", "iframe", "math",
+  ".mwe-math-element", ".katex-display", ".MathJax_Display", "mjx-container", "pre",
+].join(", ");
 const HEADINGS = "h1, h2, h3, h4";
 const EXCLUDE = "nav, header, footer, aside, form, script, style, noscript, [aria-hidden='true'], [role='navigation'], [role='complementary'], .comments, #comments";
 const MIN_SECTION_CHARS = 40;
@@ -48,7 +60,7 @@ export function pickTitle(root: Element): string {
 
 function tracked(data: SectionIn, start: Element, blocks: Element[]): TrackedSection {
   return {
-    data, start, end: blocks[blocks.length - 1], blocks, words: data.content.split(/\s+/).length, dwellMs: 0, completed: false,
+    data, start, end: blocks[blocks.length - 1], blocks, cover: [], words: data.content.split(/\s+/).length, dwellMs: 0, completed: false,
     testworthy: null, skip: nothingToRecall(data.heading, blocks), recalled: false,
   };
 }
@@ -97,7 +109,7 @@ export function extractSections(root: Element): TrackedSection[] {
   const sections: TrackedSection[] = [];
   let current: { heading: Element | null; level: number; blocks: Element[] } = { heading: null, level: 2, blocks: [] };
   const flush = () => {
-    const content = current.blocks.map(textOf).filter(Boolean).join("\n\n");
+    const content = blockText(current.blocks);
     if (content.length < MIN_SECTION_CHARS) return;
     const heading = current.heading ? textOf(current.heading) : sections.length ? `Part ${sections.length + 1}` : "Opening";
     sections.push(
@@ -122,7 +134,7 @@ export function extractSections(root: Element): TrackedSection[] {
     let len = 0;
     const push = () => {
       if (!buf.length) return;
-      const content = buf.map(textOf).join("\n\n");
+      const content = blockText(buf);
       chunks.push(tracked({ heading: `Part ${chunks.length + 1}`, level: 2, content, position: chunks.length }, buf[0], buf));
       buf = [];
       len = 0;
@@ -133,9 +145,51 @@ export function extractSections(root: Element): TrackedSection[] {
       if (len > 1800) push();
     }
     push();
+    coverSections(root, chunks);
     return chunks;
   }
+  coverSections(root, sections);
   return sections;
+}
+
+/** The section's text for the model, with sub-headings marked so it can see how the section is organised. */
+function blockText(blocks: Element[]): string {
+  return blocks
+    .map((b) => {
+      const t = textOf(b);
+      return t && b.matches(SUBHEADS) ? `#### ${t}` : t;
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * Give each section everything that sits between its heading and the next section's: the outermost element of each
+ * answer-bearing kind, in document order. Its own heading stays sharp so you know what you're recalling. The recall
+ * eye then goes after the last of them, so a closing figure or formula is above it, not below.
+ */
+function coverSections(root: Element, sections: TrackedSection[]) {
+  if (!sections.length) return;
+  const starts = sections.map((s) => s.start);
+  const all = [...root.querySelectorAll(COVER)].filter((el) => {
+    if (el.closest(EXCLUDE) || el.closest("mnemo-recall, mnemo-overlay, mnemo-term")) return false;
+    const outer = el.parentElement?.closest(COVER);
+    return !(outer && root.contains(outer));
+  });
+  let j = -1;
+  for (const el of all) {
+    while (j + 1 < sections.length && (starts[j + 1] === el || starts[j + 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) j++;
+    if (j < 0 || el.matches(HEADINGS)) continue;
+    sections[j].cover.push(el);
+  }
+  for (const s of sections) {
+    for (const b of s.blocks) if (!s.cover.some((c) => c === b || c.contains(b))) s.cover.push(b);
+    const last = s.cover.reduce<Element | null>(
+      (a, c) => (!a || a.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING ? c : a),
+      null,
+    );
+    if (last && s.end.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING && !last.contains(s.end)) s.end = last;
+  }
 }
 
 /** Sites where mnemo never starts by itself: mail, chat, feeds, search, docs editors, shopping, video, AI chat. */

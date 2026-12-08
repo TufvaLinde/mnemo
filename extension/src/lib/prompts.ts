@@ -12,7 +12,11 @@ Rules:
   head, with answers. Every answer must be stated in the section. Cover what the main idea is, how the key things
   differ or relate, and where or when it applies, but only the angles the section covers. Plain and direct, like a
   friend checking in: "What is range partitioning?", "How does it differ from hash partitioning?", "Where would you
-  run into it?" No yes/no questions, no hints. Each answer is 1-3 sentences from the section. Empty when not testworthy.`;
+  run into it?" No yes/no questions, no hints. Each answer is 1-3 sentences from the section. Empty when not testworthy.
+  Name the actual thing in every question. Never ask about "this section", "the approach", "the author" or "the text":
+  ask "How is a server added to the ring?", not "What is the core idea of this section's approach?". When the section is
+  organised as steps, operations or parts (lines starting with ####), make one question ask for them: "What are the four
+  operations on the ring, and what does each do?"`;
 
 export const RECALL_SYSTEM = `You are mnemo. The reader has just finished one section of an article. You write a few recall
 prompts they will answer silently, in their head. There is no answer box and nothing is graded: the point is only to
@@ -25,6 +29,10 @@ Rules:
   but only the angles the section actually covers.
 - Use the section's own terms. Plain and direct, like a friend checking in: "What is range partitioning?",
   "How does it differ from hash partitioning?", "Where would you run into it?"
+- Name the actual thing in every question. Never ask about "this section", "the approach", "the author" or "the text":
+  ask "How is a server added to the ring?", not "What is the core idea of this section's approach?"
+- Lines starting with #### are sub-headings. When the section is organised as steps, operations or parts, make one
+  question ask for them: "What are the four operations on the ring, and what does each do?"
 - No hints in the question, no yes/no questions, no multiple choice.
 - For each question also write the answer: 1-3 sentences taken from the section. The reader never sees it; it keeps
   the question honest.`;

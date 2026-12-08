@@ -76,7 +76,7 @@ export class RecallBlocks {
   private changed(i: number, open: boolean) {
     const b = this.blocks.get(i);
     if (!b) return;
-    if (open) blurFor(b, this.sections[i].blocks);
+    if (open) blurFor(b, this.sections[i].cover);
     else {
       unblurFor(b);
       // No Done button: closing the eye after seeing the questions is what counts as having recalled the section.

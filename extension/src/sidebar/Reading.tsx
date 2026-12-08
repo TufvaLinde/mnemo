@@ -44,8 +44,10 @@ export function ReadingView({ tab, host, onJump, onDisableSite }: Props) {
               <div className="node">
                 <span className="dot" aria-hidden />
                 <button className={own ? "heading has-eye" : "heading"} onClick={() => onJump(`s:${c.position}`)} title="Go to this part">
-                  {c.heading}
-                  {own && <Eye closed={own.opened} />}
+                  <span className="ul">
+                    {c.heading}
+                    {own && <Eye closed={own.opened} />}
+                  </span>
                 </button>
               </div>
               {own && <Questions r={own} />}
@@ -54,8 +56,10 @@ export function ReadingView({ tab, host, onJump, onDisableSite }: Props) {
                 .map((r) => (
                   <div key={r.position} className="sub">
                     <button className={r.opened ? "sub-row opened" : "sub-row"} onClick={() => onJump(`r:${r.position}`)} title={label(r)}>
-                      <Eye closed={r.opened} />
-                      <span>{r.heading}</span>
+                      <span className="ul">
+                        <Eye closed={r.opened} />
+                        {r.heading}
+                      </span>
                     </button>
                     <Questions r={r} />
                   </div>

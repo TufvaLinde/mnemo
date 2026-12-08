@@ -98,14 +98,12 @@ h1, h2, p { margin: 0; }
 .node .heading:hover .ul, .sub-row:hover .ul { background-size: 100% 2px; }
 
 /* A recall on the line: mnemo's eye, open while it waits and closed once you've recalled it. */
-/* Lighter than its title: the eye's strokes are heavier than the text, so at full strength it reads darker. */
-.eye { display: inline-block; width: 22px; height: 17px; vertical-align: -3px; overflow: visible; opacity: .45; transition: opacity .15s, color .15s; }
-.node .heading .eye { margin-left: 8px; }
-.sub-row .eye { margin-right: 8px; }
+/* Part of its title: same colour as the text, sized to sit on the line with it. */
+.eye { display: inline-block; width: 18px; height: 14px; vertical-align: -2px; overflow: visible; }
+.node .heading .eye { margin-left: 7px; }
+.sub-row .eye { margin-right: 7px; }
 .sub { margin: 0 0 6px; }
 .sub-row { display: block; width: 100%; padding: 2px 0; border: 0; background: none; text-align: left; font-size: 13px; line-height: 1.3; color: var(--ink); }
-/* The eye takes its title's colour (black once read, grey ahead) and turns the accent where you can recall. */
-.heading.has-eye:hover .eye, .sub-row:hover .eye { color: var(--accent); opacity: 1; }
 .qs { list-style: none; margin: 4px 0 10px; padding: 10px 12px; background: var(--tint); border-radius: var(--r-item); counter-reset: q; }
 .qs li { display: grid; grid-template-columns: 20px 1fr; padding: 7px 0; border-top: 1px solid var(--soft); font-size: 13px; line-height: 1.4; }
 .qs li:first-child { border-top: 0; padding-top: 0; }

@@ -222,8 +222,6 @@ const EB_CSS = `
 .open .eye .lashes { opacity: 1; transition: opacity .16s linear .26s; }
 .open .eye .iris { transform: scale(.15); opacity: 0; transition-delay: 0s; transition-duration: .16s; }
 .open .eye-btn:hover { transform: none; }
-.done:not(.open) .eye-btn { opacity: .45; }
-.done:not(.open) .eye-btn:hover { opacity: 1; }
 
 /* The quiz's two eyes look around while they wait: is anyone going to take the quiz? */
 .eye .look { transform-box: view-box; }

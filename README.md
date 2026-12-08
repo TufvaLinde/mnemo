@@ -1,10 +1,10 @@
 # mnemo
 
-**A Firefox reading companion that helps you remember what you read.** mnemo puts short recall prompts, quizzes and word explanations inside the page, so you can keep reading instead of switching to a separate study app.
+**A Firefox reading companion that gets you to recall what you read.** mnemo puts short recall prompts and word explanations inside the page. It keeps nothing for you: remembering happens in your head, not in a list.
 
 ## Install
 
-mnemo is submitted to Firefox Add-ons and awaiting review. Once it's approved it will be at
+Get mnemo from Firefox Add-ons:
 [addons.mozilla.org/firefox/addon/mnemo](https://addons.mozilla.org/firefox/addon/mnemo/). It needs Firefox 142 or newer
 on desktop.
 
@@ -12,17 +12,17 @@ on desktop.
 
 When you finish an eligible section, an eye-shaped recall mark appears below it. Open the eye to see a few questions grounded in that section; the text can blur while you try to remember. Answer in your head, then close the questions and carry on. There is no typing and no separate chat.
 
-Long chapters and pages can also have a quiz block. It asks multiple-choice questions and, in some cases, a longer question you can answer in writing for feedback. Select a word or phrase and choose **Explain** to get an explanation in context and save it to **Vocabulary**.
+Select a word or phrase and press the eye under it to get an explanation in context. The word stays underlined while the tab is open.
 
 mnemo starts automatically on article-like pages by default. You can switch automatic start off, disable mnemo for a particular site, or start it manually from the toolbar. It does not run in private windows.
 
 The browser side panel has three views:
 
-- **Reading** — a card for each recall and quiz on the page. Cards you've opened show their questions, and quiz cards show how you answered.
-- **Vocabulary** — the key terms of the page you're on, and every word you've looked up, each with its explanation.
+- **Reading** — a vertical line down the article's main headings that fills as you scroll. Each recall eye you've passed hangs on it, with its questions once you've opened it.
+- **Vocabulary** — the words you looked up on this page, above its ten most central terms.
 - **Settings** — accent colour, automatic start, text blur, AI provider and data controls.
 
-The eye is mnemo's visual cue, not a question mark. Its default accent is bright magenta; choose another neon preset or any custom colour in Settings.
+The eye is mnemo's visual cue, not a question mark. Its default accent is turquoise; choose another neon preset or any custom colour in Settings.
 
 ## Screenshots
 
@@ -30,17 +30,11 @@ The eye is mnemo's visual cue, not a question mark. Its default accent is bright
   <img src="docs/amo/screenshot-4.png" alt="mnemo's Reading panel beside recall questions in an article" width="49%">
   <img src="docs/amo/screenshot-1.png" alt="Three recall questions under a section" width="49%">
 </p>
-<p align="center"><sub>Recall in the page, with progress and section context in the Reading panel.</sub></p>
-
-<p align="center">
-  <img src="docs/amo/screenshot-2.png" alt="A multiple-choice quiz opened in the page" width="49%">
-  <img src="docs/amo/screenshot-3.png" alt="mnemo's learning and vocabulary views" width="49%">
-</p>
-<p align="center"><sub>Page quizzes and mnemo's Reading and Vocabulary views.</sub></p>
+<p align="center"><sub>Recall in the page, next to the Reading panel.</sub></p>
 
 ## What mnemo remembers
 
-Reading progress, section summaries and concepts, recall questions, quiz results, vocabulary and settings are kept in Firefox's local extension storage. Article text is held in memory while its tab is open; it is not saved.
+Only your settings are stored. Everything mnemo works out about a page (recall questions, central terms, words you looked up) is held in memory while the tab is open and forgotten when you close it or stop mnemo. Article text is never saved.
 
 To generate questions and explanations, mnemo sends the relevant section text and request details to the AI provider you choose. With your own Anthropic or Runware key, the request goes directly from the browser to that provider. With the free trial, it goes through mnemo's Worker service. Page URLs are not sent with these model requests. See the [privacy policy](docs/privacy.md) for the full details.
 

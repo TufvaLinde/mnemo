@@ -8,7 +8,7 @@ import { getSettings } from "./store";
 
 declare const MNEMO_WORKER_URL: string;
 
-export type Purpose = "analysis" | "recall" | "quiz" | "applied" | "evaluate" | "lookup";
+export type Purpose = "analysis" | "recall" | "lookup";
 
 type Effort = "low" | "medium" | "high";
 const HAIKU = "claude-haiku-5-5";
@@ -16,14 +16,11 @@ const SONNET = "claude-sonnet-5-5";
 const RUNWARE_HAIKU = "anthropic:claude@haiku-5.5";
 const RUNWARE_SONNET = "anthropic:claude@sonnet-5.5";
 
-/** High-volume work on Haiku 5.5; the one longer question per chapter and its grading on Sonnet 5.5. */
+/** Everything runs on Haiku 5.5: short, frequent calls. */
 export const ROUTES: Record<Purpose, { model: string; effort: Effort; maxTokens: number }> = {
   analysis: { model: HAIKU, effort: "low", maxTokens: 4000 },
   recall: { model: HAIKU, effort: "low", maxTokens: 3000 },
   lookup: { model: HAIKU, effort: "low", maxTokens: 3000 },
-  quiz: { model: HAIKU, effort: "medium", maxTokens: 8000 },
-  applied: { model: SONNET, effort: "medium", maxTokens: 8000 },
-  evaluate: { model: SONNET, effort: "medium", maxTokens: 6000 },
 };
 
 export type LlmErrorKind = "trial_exhausted" | "auth" | "rate" | "refusal" | "network" | "other";

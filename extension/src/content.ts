@@ -1,7 +1,6 @@
 import type { Article, Hello, PageCommand, PageMeta } from "./lib/contract";
-import { autoBlocked, extractSections, looksLikeArticle, pickRoot, pickTitle, quizRanges, type TrackedSection } from "./page/extract";
+import { autoBlocked, extractSections, looksLikeArticle, pickRoot, pickTitle, type TrackedSection } from "./page/extract";
 import { Lookup } from "./page/lookup";
-import { QuizBlocks } from "./page/quiz";
 import { RecallBlocks } from "./page/recall";
 import { Overlay, ask, h, send } from "./page/ui";
 import { applyAccent } from "./lib/accent";
@@ -33,26 +32,13 @@ const stripHash = (url: string) => url.split("#")[0];
 function run(root: Element, sections: TrackedSection[], auto: boolean): Running {
   const article: Article = { url: stripHash(location.href), title: pickTitle(root), sections: sections.map((s) => s.data) };
   const overlay = new Overlay();
-  // The panel lists every recall and quiz block, in the order they sit on the page.
-  let itemsTimer: number | undefined;
-  const sendItems = () => {
-    window.clearTimeout(itemsTimer);
-    itemsTimer = window.setTimeout(() => {
-      const items = [...recall.items(), ...quizzes.items()].sort((a, b) => {
-        const x = hostOf(a.key);
-        const y = hostOf(b.key);
-        if (!x || !y) return 0;
-        return x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-      });
-      send({ type: "mnemo:items", items });
-    }, 50);
+  // The panel's reading line shows each recall eye on the page: tell it whenever one appears or goes.
+  let revealTimer: number | undefined;
+  const sendRevealed = () => {
+    window.clearTimeout(revealTimer);
+    revealTimer = window.setTimeout(() => send({ type: "mnemo:revealed", positions: recall.positions() }), 50);
   };
-  const recall = new RecallBlocks(sections, sendItems);
-  const quizzes = new QuizBlocks(quizRanges(sections), sections);
-  const hostOf = (key: string) => {
-    const [kind, n] = key.split(":");
-    return kind === "r" ? recall.host(Number(n)) : quizzes.host(Number(n));
-  };
+  const recall = new RecallBlocks(sections, sendRevealed);
   const lookup = new Lookup(overlay, root);
 
   let lastProgressSent = 0;
@@ -83,7 +69,7 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
     if (idx !== lastSentIdx || completedNow || now - lastProgressSent > 1500) {
       lastSentIdx = idx;
       lastProgressSent = now;
-      send({ type: "mnemo:progress", progress, completed: sections.flatMap((s, i) => (s.completed ? [i] : [])) });
+      send({ type: "mnemo:progress", position: idx, progress, completed: sections.flatMap((s, i) => (s.completed ? [i] : [])) });
     }
   };
 
@@ -98,7 +84,6 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
   document.addEventListener("scroll", onScroll, { passive: true, capture: true });
 
   send({ type: "mnemo:article", article, auto });
-  sendItems();
   void showIntroOnce(overlay);
   measure();
 
@@ -106,10 +91,9 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
     url: article.url,
     stop: () => {
       window.clearInterval(ticker);
-      window.clearTimeout(itemsTimer);
+      window.clearTimeout(revealTimer);
       document.removeEventListener("scroll", onScroll, { capture: true });
       lookup.destroy();
-      quizzes.destroy();
       recall.destroy();
       overlay.destroy();
     },
@@ -123,7 +107,12 @@ function run(root: Element, sections: TrackedSection[], auto: boolean): Running 
       recall.update();
       lookup.restore(m.lookups);
     },
-    scrollTo: (key) => hostOf(key)?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    scrollTo: (key) => {
+      const [kind, n] = key.split(":");
+      const i = Number(n);
+      if (kind === "r") recall.host(i)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      else sections[i]?.start.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
   };
 }
 
@@ -135,7 +124,7 @@ async function showIntroOnce(overlay: Overlay) {
     "div",
     { class: "toast", attrs: { role: "status" } },
     h("strong", {}, h("span", { class: "dot" }), "mnemo is reading along"),
-    "After each section, a Recall block asks what you remember. Select any word to have it explained.",
+    "After each section, an eye asks what you remember. Select any word to have it explained.",
   );
   toast.addEventListener("click", () => toast.remove());
   overlay.fixed.append(toast);

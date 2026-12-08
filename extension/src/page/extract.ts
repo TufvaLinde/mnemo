@@ -14,15 +14,6 @@ export interface TrackedSection {
   recalled: boolean;
 }
 
-export interface QuizRange {
-  scope: "chapter" | "page";
-  heading: string;
-  positions: number[];
-  count: number;
-  /** The last block of the range; the quiz bar goes right after it. */
-  end: Element;
-}
-
 export const BLOCKS = "p, li, pre, blockquote, figcaption, dd, td";
 const HEADINGS = "h1, h2, h3, h4";
 const EXCLUDE = "nav, header, footer, aside, form, script, style, noscript, [aria-hidden='true'], [role='navigation'], [role='complementary'], .comments, #comments";
@@ -104,53 +95,6 @@ export function extractSections(root: Element): TrackedSection[] {
   }
   return sections;
 }
-
-const words = (list: TrackedSection[]) => list.reduce((n, s) => n + s.words, 0);
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
-
-/**
- * End-of-chapter quizzes for long pages with a heading hierarchy (each top-level heading starts a chapter), plus one
- * quiz on the whole page at the end.
- */
-export function quizRanges(sections: TrackedSection[]): QuizRange[] {
-  const out: QuizRange[] = [];
-  if (!sections.length) return out;
-  const levels = sections.map((s) => s.data.level);
-  const top = Math.min(...levels);
-  if (levels.some((l) => l > top)) {
-    const chapters: TrackedSection[][] = [];
-    for (const s of sections) {
-      if (s.data.level === top || !chapters.length) chapters.push([s]);
-      else chapters[chapters.length - 1].push(s);
-    }
-    if (chapters.length >= 2) {
-      for (const ch of chapters.slice(0, -1)) {
-        const w = words(ch);
-        if ((ch.length >= 3 || w >= 900) && w >= 300) {
-          out.push({
-            scope: "chapter",
-            heading: ch[0].data.heading,
-            positions: ch.map((s) => s.data.position),
-            count: w > 1500 ? 4 : 3,
-            end: ch[ch.length - 1].end,
-          });
-        }
-      }
-    }
-  }
-  if (sections.length >= 2 && words(sections) >= 250) {
-    const substantive = sections.filter((s) => s.words >= 60).length;
-    out.push({
-      scope: "page",
-      heading: "the whole page",
-      positions: sections.map((s) => s.data.position),
-      count: clamp(Math.round(substantive * 0.75), 3, 6),
-      end: sections[sections.length - 1].end,
-    });
-  }
-  return out;
-}
-
 
 /** Sites where mnemo never starts by itself: mail, chat, feeds, search, docs editors, shopping, video, AI chat. */
 const NEVER_AUTO = [

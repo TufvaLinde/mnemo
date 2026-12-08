@@ -15,7 +15,6 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
   const [provider, setProvider] = useState<"anthropic" | "runware">(settings.apiProvider ?? "anthropic");
   const [editingKey, setEditingKey] = useState(settings.mode !== "own");
   const [keyState, setKeyState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
-  const [erase, setErase] = useState(false);
 
   useEffect(() => {
     if (settings.mode === "trial") void send<TrialStatus>({ type: "mnemo:trial_status" }).then(setTrial);
@@ -36,16 +35,6 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
     setKey("");
     setEditingKey(false);
     setKeyState({ busy: false, error: null });
-  };
-
-  const eraseAll = async () => {
-    if (!erase) {
-      setErase(true);
-      return;
-    }
-    const all = await browser.storage.local.get(null);
-    await browser.storage.local.remove(Object.keys(all).filter((k) => k !== "settings" && k !== "introSeen"));
-    setErase(false);
   };
 
   const trialLeft = trial?.ok ? `${Math.max(0, Math.round(100 * (1 - trial.used / Math.max(1, trial.limit))))}% of free trial left` : null;
@@ -122,9 +111,7 @@ export function SettingsView({ settings, detailed = false }: { settings: Setting
       </Section>
 
       <Section title="Data" detailed={detailed} explain={EXPLAIN.data(settings)}>
-        <button className="link" onClick={() => void eraseAll()}>
-          {erase ? "Click again to erase everything" : "Erase everything mnemo remembers"}
-        </button>
+        <p className="small">Nothing is kept. Closing the tab forgets the page.</p>
       </Section>
 
       {!detailed && (
@@ -180,7 +167,7 @@ const EXPLAIN = {
   ),
   blur: (
     <p>
-      When you press the eye under a section or a quiz, mnemo blurs the text you're being asked about, so you answer from memory
+      When you press the eye under a section, mnemo blurs the text you're being asked about, so you answer from memory
       instead of glancing back up. Fold the questions away and the text comes back. Turn this off to
       keep the text sharp.
     </p>
@@ -200,7 +187,7 @@ const EXPLAIN = {
   ai: (
     <>
       <p>
-        mnemo uses Claude to write recall questions and quizzes and to explain words. Runware's Anthropic-compatible API lets you use
+        mnemo uses Claude to write recall questions and to explain words. Runware's Anthropic-compatible API lets you use
         your Runware balance for those calls.
       </p>
       <p>
@@ -211,11 +198,10 @@ const EXPLAIN = {
   ),
   data: (s: Settings) => (
     <p>
-      Your reading progress and vocabulary are stored only in this browser. mnemo never stores article text. To write questions, it
-      sends the section you just read, the page title and related terms from your earlier reading to Claude (
+      mnemo stores only these settings. What it works out about a page (recall questions, central terms, words you looked up) lives
+      only while the tab is open. To write questions it sends the section you just read and the page title to Claude (
       {s.mode === "own" ? `directly to ${s.apiProvider === "runware" ? "Runware" : "Anthropic"}` : "through the trial service"}).
-      Words you select and answers you write are sent the same way. mnemo does not run in private windows. Erasing clears your progress
-      and vocabulary. It keeps your settings.
+      Words you select are sent the same way, with the text around them. mnemo does not run in private windows.
     </p>
   ),
 };

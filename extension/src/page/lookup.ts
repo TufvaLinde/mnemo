@@ -15,7 +15,6 @@ const LOOKUP_CSS = `
 .sheet .title { font-size: 17px; font-weight: 700; line-height: 1.25; margin: 8px 0 10px; }
 .sheet .def { font-weight: 700; font-size: 15px; margin-bottom: 8px; line-height: 1.35; }
 .sheet .expl { font-size: 14px; line-height: 1.5; }
-.sheet .saved { border-top-color: color-mix(in srgb, ${ACCENT} 22%, #fff); }
 `;
 interface Known {
   term: string;
@@ -29,7 +28,7 @@ interface Floating {
 
 /**
  * Select a word you don't understand and mnemo's eye appears under it. Press the eye and it folds out an explanation
- * in context, the same way recall does, and mnemo remembers you stumbled on it.
+ * in context, the same way recall does. The word stays underlined while the tab is open.
  */
 export class Lookup {
   private block: Floating | null = null;
@@ -164,7 +163,6 @@ export class Lookup {
         body.replaceChildren(
           h("p", { class: "def", text: r.short_definition }),
           h("p", { class: "expl", text: r.explanation }),
-          h("p", { class: "saved" }, h("span", { class: "dot" }), "Saved to your vocabulary. mnemo will bring it back later."),
         );
       },
       (e: unknown) => body.replaceChildren(errorLine(e)),
@@ -202,7 +200,7 @@ export class Lookup {
     }
   }
 
-  /** On a revisited page, underline the words looked up last time. */
+  /** Underline words already looked up in this tab (when mnemo restarts on the page). */
   restore(lookups: LookupRef[]) {
     for (const l of lookups) {
       const key = l.selected.toLowerCase();
@@ -216,7 +214,7 @@ export class Lookup {
 
   private underlineFirst(needle: string, key: string) {
     const walker = document.createTreeWalker(this.root, NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.parentElement?.closest(`${TAG}, script, style, mnemo-quiz`) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.parentElement?.closest(`${TAG}, script, style, mnemo-recall`) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     const lower = needle.toLowerCase();
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {

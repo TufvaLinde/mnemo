@@ -6,8 +6,8 @@
   --ink: #000;
   --paper: #fff;
   --muted: #666;
-  --accent: var(--mnemo-accent, #ff00ff);
-  --on-accent: var(--mnemo-on-accent, #fff);
+  --accent: var(--mnemo-accent, #00ffcc);
+  --on-accent: var(--mnemo-on-accent, #000);
   --tint: color-mix(in srgb, var(--accent) 11%, #fff);
   --soft: color-mix(in srgb, var(--accent) 22%, #fff);
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -39,8 +39,7 @@ h1, h2, p { margin: 0; }
 /* Shell */
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .brand { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
-.top { display: flex; align-items: center; gap: 12px; padding: 14px 16px 0; }
-.top .progress { flex: 1; margin: 0; }
+.top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 16px 0; }
 .power { display: flex; align-items: center; gap: 7px; flex: none; border: 0; border-radius: 999px; padding: 4px 11px 4px 5px; background: #f0f0f0; color: var(--muted); font-size: 12px; font-weight: 700; transition: background .15s, color .15s; }
 .power .knob { width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px currentColor; transition: background .15s, box-shadow .15s; }
 .power.on { background: var(--tint); color: var(--ink); }
@@ -49,8 +48,6 @@ h1, h2, p { margin: 0; }
 .wordmark { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
 .mark { width: 30px; height: 23px; color: var(--accent); display: inline-block; }
 .mark svg { display: block; }
-.progress { height: 4px; margin: 0 16px; background: var(--tint); border-radius: 2px; overflow: hidden; }
-.progress > div { height: 100%; background: var(--ink); border-radius: 2px; transition: width .5s ease; }
 
 /* Tabs and the vocabulary filter: one pill control. */
 .tabs, .segmented { display: flex; gap: 2px; padding: 4px; background: var(--tint); border-radius: 999px; }
@@ -81,49 +78,56 @@ h1, h2, p { margin: 0; }
 
 /* Reading */
 .title { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; margin: 2px 0 14px; }
-.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.card { border-radius: var(--r-card); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--soft); transition: background .15s; }
-.card.opened { background: var(--tint); box-shadow: none; }
-.card-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 10px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--r-card); background: none; text-align: left; }
-.card-head:hover { background: var(--soft); }
-.card-head .state { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.card.opened .card-head .state { color: var(--ink); font-weight: 700; }
-.card-head .heading { grid-column: 1 / -1; font-weight: 700; font-size: 14px; line-height: 1.3; }
-.card:not(.opened) .label::before { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.card:not(.opened) .heading { color: var(--muted); }
-.qs { list-style: none; margin: 0 6px 6px; padding: 10px 12px; background: var(--paper); border-radius: var(--r-item); counter-reset: q; }
-.qs li { display: grid; grid-template-columns: 22px 1fr; padding: 7px 0; border-top: 1px solid var(--soft); font-size: 13px; line-height: 1.4; }
+/* The reading line: a vertical bar down the main headings that fills as you scroll. */
+.line { list-style: none; margin: 4px 0 0; padding: 0; }
+.stop { position: relative; padding: 0 0 12px 28px; }
+.stop::before, .stop::after { content: ""; position: absolute; left: 6px; top: 9px; width: 3px; border-radius: 2px; }
+.stop::before { bottom: -9px; background: #e2e2e2; }
+.stop:last-child::before { bottom: 0; }
+.stop::after { height: calc(var(--fill, 0) * 100%); background: var(--ink); transition: height .4s ease; }
+.stop:last-child::after { max-height: calc(100% - 9px); }
+.node { display: block; width: 100%; padding: 0 0 8px; border: 0; background: none; text-align: left; }
+.node .dot { position: absolute; left: 0; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 2px #d0d0d0; z-index: 1; transition: background .2s, box-shadow .2s; }
+.stop.passed .node .dot { background: var(--ink); box-shadow: none; }
+.stop.here .node .dot { background: var(--accent); box-shadow: 0 0 0 4px var(--tint), inset 0 0 0 2px var(--ink); }
+.node .heading { font-weight: 700; font-size: 14px; line-height: 1.3; }
+.stop.ahead .node .heading { color: var(--muted); font-weight: 400; }
+.node:hover .heading { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* A recall eye on the line. */
+.recall { position: relative; margin: 0 0 8px; border-radius: var(--r-item); background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--soft); }
+.recall::before { content: ""; position: absolute; left: -19px; top: 16px; width: 19px; height: 2px; background: #e2e2e2; }
+.recall.opened { background: var(--tint); box-shadow: none; }
+.recall.opened::before { background: var(--accent); }
+.recall-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: var(--r-item); background: none; text-align: left; }
+.recall-head:hover { background: var(--soft); }
+.recall-head .state { font-size: 11px; color: var(--muted); }
+.recall.opened .recall-head .state { color: var(--ink); font-weight: 700; }
+.recall-head .sub { grid-column: 1 / -1; font-size: 13px; line-height: 1.3; }
+.recall:not(.opened) .label::before { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.qs { list-style: none; margin: 0 5px 5px; padding: 10px 12px; background: var(--paper); border-radius: 10px; counter-reset: q; }
+.qs li { display: grid; grid-template-columns: 20px 1fr; padding: 7px 0; border-top: 1px solid var(--soft); font-size: 13px; line-height: 1.4; }
 .qs li:first-child { border-top: 0; padding-top: 0; }
 .qs li:last-child { padding-bottom: 0; }
-ol.qs li::before { content: counter(q); counter-increment: q; font-weight: 700; }
-.qs .m { font-weight: 700; }
-.qs li.miss .m { color: var(--accent); }
-.qs li.longer { grid-template-columns: 40px 1fr; }
+.qs li::before { content: counter(q); counter-increment: q; font-weight: 700; }
 .shimmer { height: 8px; margin-top: 7px; width: 70%; border-radius: 4px; background: linear-gradient(90deg, var(--soft), var(--tint), var(--soft)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 .shimmer.tall { height: 120px; width: 100%; border-radius: var(--r-card); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-/* Vocabulary */
-.vocabulary .segmented { margin: 0 0 10px; }
-.vocabulary > .muted.small { padding: 0 4px; }
+/* Vocabulary: looked-up words above the page's central terms. */
+.vocabulary { display: grid; gap: 20px; }
+.vocabulary .label { margin: 0 0 8px 4px; }
+.vocabulary .none { padding: 0 4px; }
 .empty-list { margin-top: 18px; }
-.terms { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.terms { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .terms > li { background: var(--tint); border-radius: var(--r-item); transition: background .15s; }
 .terms > li:has(summary:hover) { background: var(--soft); }
 .terms summary { display: flex; align-items: center; gap: 8px; padding: 11px 14px; cursor: pointer; list-style: none; border-radius: var(--r-item); }
 .terms summary::-webkit-details-marker { display: none; }
 .terms .name { flex: 1; font-weight: 700; font-size: 14px; }
 .flag { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
-.status { font-size: 11px; color: var(--muted); width: 54px; text-align: right; }
-.status.gap { justify-self: end; width: auto; min-width: 0; margin-left: auto; background: var(--accent); color: var(--on-accent); border-radius: 999px; padding: 1px 7px; font-weight: 700; }
-.status.solid { color: var(--ink); font-weight: 700; }
-.due { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 1px 7px; }
-.mini { width: 44px; height: 4px; background: var(--paper); border-radius: 2px; overflow: hidden; flex: none; }
-.mini span { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
 .detail { margin: 0 6px 6px; padding: 12px 12px 10px; background: var(--paper); border-radius: 10px; font-size: 13px; line-height: 1.5; display: grid; gap: 6px; }
-.missed { margin: 0; padding-left: 16px; font-size: 12.5px; }
-.missed li::marker { color: var(--accent); }
-.watch { font-size: 12.5px; border-left: 3px solid var(--accent); padding-left: 8px; }
+.detail .short { font-weight: 700; }
 
 /* Settings */
 /* One tinted block, sections split by thin lines, like the reading list. */

@@ -1,36 +1,54 @@
-import type { PanelItem } from "../lib/contract";
-import type { AppliedRecord, PageRecord, QuizRecord } from "../lib/store";
+import type { CSSProperties } from "react";
 import type { TabState } from "../messages";
 
 interface Props {
   tab: TabState;
-  page: PageRecord | null;
   host: string | null;
   onJump: (key: string) => void;
   onDisableSite: () => void;
 }
 
+type Recall = TabState["recall"][number];
+
+interface Chapter {
+  position: number;
+  heading: string;
+  /** Positions of the sections in this chapter, its own heading first. */
+  sections: number[];
+  recall: Recall[];
+}
+
 /**
- * One card per recall or quiz block on the page, in reading order. A card you haven't opened on the page is just its
- * heading; once you have, it shows the questions (and, for a quiz, how you answered).
+ * The reading line: a vertical bar down the article's main headings that fills as you scroll, the way the page itself
+ * does. Each recall eye you've passed hangs on the line under its heading; once you've opened it, its questions show.
  */
-export function ReadingView({ tab, page, host, onJump, onDisableSite }: Props) {
+export function ReadingView({ tab, host, onJump, onDisableSite }: Props) {
+  const chapters = chaptersOf(tab);
+  const done = tab.progress >= 0.995;
+  const current = chapters.findIndex((c) => c.sections.includes(tab.position));
+
   return (
     <div className="reading">
       <h1 className="title">{tab.title}</h1>
 
-      {tab.items.length ? (
-        <ol className="cards">
-          {tab.items.map((item) => (
-            <Card key={item.key} item={item} page={page} onJump={() => onJump(item.key)} />
-          ))}
-        </ol>
-      ) : (
-        <p className="muted empty-list">
-          Recall and quiz cards show up here as you read: one under each section worth remembering, and a quiz at the end of long
-          chapters and of the page.
-        </p>
-      )}
+      <ol className="line">
+        {chapters.map((c, i) => {
+          const state = done || i < current ? "passed" : i === current ? "here" : "ahead";
+          const fill =
+            state === "passed" ? 1 : state === "here" ? (c.sections.indexOf(tab.position) + 0.5) / Math.max(1, c.sections.length) : 0;
+          return (
+            <li key={c.position} className={`stop ${state}`} style={{ "--fill": fill } as CSSProperties}>
+              <button className="node" onClick={() => onJump(`s:${c.position}`)} title="Go to this part">
+                <span className="dot" aria-hidden />
+                <span className="heading">{c.heading}</span>
+              </button>
+              {c.recall.map((r) => (
+                <RecallCard key={r.position} r={r} sub={r.position !== c.position} onJump={() => onJump(`r:${r.position}`)} />
+              ))}
+            </li>
+          );
+        })}
+      </ol>
 
       {tab.auto && host && (
         <div className="row small footer-actions">
@@ -43,67 +61,35 @@ export function ReadingView({ tab, page, host, onJump, onDisableSite }: Props) {
   );
 }
 
-function Card({ item, page, onJump }: { item: PanelItem; page: PageRecord | null; onJump: () => void }) {
-  const body = item.kind === "recall" ? recallBody(item, page) : quizBody(item, page);
+function RecallCard({ r, sub, onJump }: { r: Recall; sub: boolean; onJump: () => void }) {
   return (
-    <li className={body ? "card opened" : "card"}>
-      <button className="card-head" onClick={onJump} title="Show it on the page">
-        <span className="label">{item.kind === "recall" ? "Recall" : "Quiz"}</span>
-        <span className="state">{body?.state ?? "Not opened"}</span>
-        <span className="heading">{item.heading}</span>
+    <div className={r.opened ? "recall opened" : "recall"}>
+      <button className="recall-head" onClick={onJump} title="Show it on the page">
+        <span className="label">Recall</span>
+        <span className="state">{r.opened ? "Opened" : "Not opened"}</span>
+        {sub && <span className="sub">{r.heading}</span>}
       </button>
-      {body?.content}
-    </li>
+      {r.opened && r.questions.length > 0 && (
+        <ol className="qs">
+          {r.questions.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 
-function recallBody(item: PanelItem, page: PageRecord | null) {
-  const s = page?.sections[item.positions[0]];
-  if (!s?.recalled || !s.recall?.length) return null;
-  return {
-    state: "Opened",
-    content: (
-      <ol className="qs">
-        {s.recall.map((q) => (
-          <li key={q.question}>{q.question}</li>
-        ))}
-      </ol>
-    ),
-  };
-}
-
-const sameRange = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i]);
-
-function quizBody(item: PanelItem, page: PageRecord | null) {
-  const quiz: QuizRecord | undefined = page?.quizzes.filter((q) => q.scope === item.scope && sameRange(q.positions, item.positions)).at(-1);
-  if (!quiz) return null;
-  const answered = quiz.items.filter((i) => i.choice !== null);
-  const right = answered.filter((i) => i.choice === i.answerIndex).length;
-  const applied: AppliedRecord | undefined = page?.applied
-    .filter((a) => a.status === "answered" && a.createdAt >= quiz.createdAt && sameRange(a.positions, item.positions))
-    .at(-1);
-  return {
-    state: answered.length ? `${right}/${quiz.items.length} right` : "Opened",
-    content: (
-      <ul className="qs">
-        {quiz.items.map((q) => {
-          const mark = q.choice === null ? "–" : q.choice === q.answerIndex ? "✓" : "✕";
-          return (
-            <li key={q.id} className={q.choice !== null && q.choice !== q.answerIndex ? "miss" : ""}>
-              <span className="m" aria-label={mark === "✓" ? "right" : mark === "✕" ? "wrong" : "not answered"}>
-                {mark}
-              </span>
-              <span>{q.question}</span>
-            </li>
-          );
-        })}
-        {applied && (
-          <li className="longer">
-            <span className="m">{Math.round((applied.score ?? 0) * 100)}%</span>
-            <span>{applied.question}</span>
-          </li>
-        )}
-      </ul>
-    ),
-  };
+/** Group sections under the article's main headings (the top level used on the page). */
+function chaptersOf(tab: TabState): Chapter[] {
+  const outline = tab.outline;
+  if (!outline.length) return [];
+  const top = Math.min(...outline.map((s) => s.level));
+  const chapters: Chapter[] = [];
+  for (const s of outline) {
+    if (s.level === top || !chapters.length) chapters.push({ position: s.position, heading: s.heading, sections: [s.position], recall: [] });
+    else chapters[chapters.length - 1].sections.push(s.position);
+  }
+  for (const r of tab.recall) chapters.find((c) => c.sections.includes(r.position))?.recall.push(r);
+  return chapters;
 }

@@ -1,44 +1,47 @@
 import * as brain from "./lib/brain";
-import type { Article, ContentEvent, ContentRequest, Hello, LookupRef, PageMeta, Reply } from "./lib/contract";
+import type { Article, ContentEvent, ContentRequest, Hello, PageMeta, Reply } from "./lib/contract";
+import { DEFAULT_ACCENT, isHex, onAccent } from "./lib/accent";
 import { LlmError, checkKey, workerUrl } from "./lib/llm";
-import { getConcepts, getPage, getSettings, updatePage, updateSettings } from "./lib/store";
+import { forgetStoredReading, getSettings, updateSettings } from "./lib/store";
 import type { BackgroundMessage, Broadcast, TabState, TrialStatus } from "./messages";
 
 /**
- * The background script holds the article text for each tab where mnemo is running (only in memory), runs the
- * model calls, and keeps the page and the panel in sync. Everything that persists lives in browser storage.
+ * The background script holds each open article (text, analyses, recall questions, looked-up words) in memory only,
+ * runs the model calls, and keeps the page and the panel in sync. Closing the tab or stopping mnemo forgets it all.
  */
 
 interface Tab {
   state: TabState;
-  article: Article;
+  session: brain.Session;
+  /** Sections whose recall eye is on the page. */
+  revealed: number[];
 }
 
 const tabs = new Map<number, Tab>();
-const progressTimers = new Map<number, number>();
 
 function broadcast(msg: Broadcast) {
   browser.runtime.sendMessage(msg).catch(() => undefined);
 }
 
+/** Rebuild what the panel shows from the session, then send it. */
 function publish(tab: Tab) {
-  if (tabs.get(tab.state.tabId) === tab) broadcast({ type: "mnemo:state", state: tab.state });
+  if (tabs.get(tab.state.tabId) !== tab) return;
+  const { session } = tab;
+  tab.state.recall = tab.revealed.map((p) => {
+    const s = session.sections[p];
+    return { position: p, heading: session.article.sections[p].heading, opened: s.recalled, questions: s.recalled ? (s.recall ?? []) : [] };
+  });
+  tab.state.lookedUp = session.lookups.map(({ term, definition, explanation }) => ({ term, definition, explanation }));
+  tab.state.terms = brain.centralTerms(session);
+  broadcast({ type: "mnemo:state", state: tab.state });
 }
 
-async function pushMeta(tab: Tab) {
+function pushMeta(tab: Tab) {
   if (tabs.get(tab.state.tabId) !== tab) return;
-  const page = await getPage(tab.article.url);
-  if (!page) return;
-  const concepts = await getConcepts();
-  const lookups: LookupRef[] = page.lookups.map((l) => ({
-    selected: l.selected,
-    term: concepts[l.conceptId]?.name ?? l.selected,
-    explanation: concepts[l.conceptId]?.lookups.at(-1)?.explanation ?? concepts[l.conceptId]?.description ?? "",
-  }));
   const meta: PageMeta = {
     type: "mnemo:meta",
-    sections: page.sections.map((s) => ({ position: s.position, testworthy: s.analysis ? s.analysis.testworthy : null, recalled: s.recalled })),
-    lookups,
+    sections: tab.session.sections.map((s, position) => ({ position, testworthy: s.analysis ? s.analysis.testworthy : null, recalled: s.recalled })),
+    lookups: tab.session.lookups.map(({ selected, term, explanation }) => ({ selected, term, explanation })),
     error: tab.state.error,
   };
   browser.tabs.sendMessage(tab.state.tabId, meta).catch(() => undefined);
@@ -46,24 +49,28 @@ async function pushMeta(tab: Tab) {
 
 async function register(tabId: number, article: Article, auto: boolean) {
   const tab: Tab = {
-    article,
-    state: { tabId, url: article.url, title: article.title, auto, progress: 0, completed: [], items: [], error: null },
+    session: brain.newSession(article),
+    revealed: [],
+    state: {
+      tabId, url: article.url, title: article.title, auto, position: 0, progress: 0, completed: [],
+      outline: article.sections.map((s) => ({ position: s.position, heading: s.heading, level: s.level })),
+      recall: [], lookedUp: [], terms: [], error: null,
+    },
   };
   tabs.set(tabId, tab);
-  const page = await brain.ensurePage(article);
-  tab.state.progress = page.progress;
+  const { accent } = await getSettings();
+  const color = isHex(accent) ? accent : DEFAULT_ACCENT;
   void browser.browserAction.setBadgeText({ tabId, text: "on" });
-  void browser.browserAction.setBadgeBackgroundColor({ tabId, color: "#ff00ff" });
+  void browser.browserAction.setBadgeBackgroundColor({ tabId, color });
+  void browser.browserAction.setBadgeTextColor({ tabId, color: onAccent(color) });
   void browser.browserAction.setTitle({ tabId, title: "mnemo: open or close the panel" });
   publish(tab);
-  await pushMeta(tab);
+  pushMeta(tab);
 }
 
 function forget(tabId: number) {
   if (!tabs.has(tabId)) return;
   tabs.delete(tabId);
-  window.clearTimeout(progressTimers.get(tabId));
-  progressTimers.delete(tabId);
   void browser.browserAction.setBadgeText({ tabId, text: "" }).catch(() => undefined);
   void browser.browserAction.setTitle({ tabId, title: "mnemo: start on this page" }).catch(() => undefined);
   broadcast({ type: "mnemo:inactive", tabId });
@@ -96,31 +103,16 @@ function setError(tab: Tab, e: unknown) {
 
 /** Analyse each section once it has been read: the cost follows what you actually read. */
 async function onSectionComplete(tab: Tab, position: number) {
-  const s = tab.article.sections[position];
+  const s = tab.session.article.sections[position];
   if (!s || s.content.length < 200) return;
   try {
-    await brain.analyzeOnce(tab.article, position);
-    if (tab.state.error) {
-      tab.state.error = null;
-      publish(tab);
-    }
+    await brain.analyzeOnce(tab.session, position);
+    if (tab.state.error) tab.state.error = null;
   } catch (e) {
     setError(tab, e);
   }
-  await pushMeta(tab);
-}
-
-function scheduleProgress(tab: Tab) {
-  window.clearTimeout(progressTimers.get(tab.state.tabId));
-  progressTimers.set(
-    tab.state.tabId,
-    window.setTimeout(() => {
-      void updatePage(tab.article.url, (p) => {
-        p.progress = Math.max(p.progress, tab.state.progress);
-        for (const i of tab.state.completed) if (p.sections[i]) p.sections[i].read = true;
-      });
-    }, 1500),
-  );
+  publish(tab);
+  pushMeta(tab);
 }
 
 async function handleRequest(tabId: number, req: ContentRequest): Promise<unknown> {
@@ -135,31 +127,22 @@ async function handleRequest(tabId: number, req: ContentRequest): Promise<unknow
   }
   const tab = tabs.get(tabId);
   if (!tab) throw new Error("mnemo is not running on this page. Click the toolbar button to start it.");
-  const { article } = tab;
+  const { session } = tab;
   try {
     switch (req.type) {
       case "mnemo:recall": {
-        const out = await brain.recall(article, req.position);
-        void pushMeta(tab);
+        const out = await brain.recall(session, req.position);
+        pushMeta(tab);
         return out;
       }
       case "mnemo:recalled":
-        await brain.markRecalled(article.url, req.position);
-        return null;
-      case "mnemo:quiz":
-        return await brain.quiz(article, req.scope, req.positions, req.count);
-      case "mnemo:quiz_answer":
-        return await brain.answerQuiz(article.url, req.quizId, req.itemId, req.choice);
-      case "mnemo:applied":
-        return await brain.applied(article, req.positions);
-      case "mnemo:applied_answer":
-        return await brain.evaluateApplied(article, req.id, req.answer);
-      case "mnemo:applied_skip":
-        await brain.skipApplied(article.url, req.id);
+        brain.markRecalled(session, req.position);
+        publish(tab);
         return null;
       case "mnemo:lookup": {
-        const out = await brain.lookup(article, req.term, req.context);
-        void pushMeta(tab);
+        const out = await brain.lookup(session, req.term, req.context);
+        publish(tab);
+        pushMeta(tab);
         return out;
       }
     }
@@ -213,16 +196,15 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
       case "mnemo:progress": {
         const tab = tabs.get(tabId);
         if (tab) {
-          Object.assign(tab.state, { progress: msg.progress, completed: msg.completed });
+          Object.assign(tab.state, { position: msg.position, progress: msg.progress, completed: msg.completed });
           publish(tab);
-          scheduleProgress(tab);
         }
         return;
       }
-      case "mnemo:items": {
+      case "mnemo:revealed": {
         const tab = tabs.get(tabId);
         if (tab) {
-          tab.state.items = msg.items;
+          tab.revealed = msg.positions;
           publish(tab);
         }
         return;
@@ -264,13 +246,5 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
 
 browser.tabs.onRemoved.addListener((tabId) => forget(tabId));
 
-/** Earlier versions could connect to Stick. Drop the saved link and any unsent queue so nothing private lingers. */
-async function forgetStick() {
-  const { settings } = (await browser.storage.local.get("settings")) as { settings?: Record<string, unknown> };
-  if (settings && "stickUrl" in settings) {
-    delete settings.stickUrl;
-    await browser.storage.local.set({ settings });
-  }
-  await browser.storage.local.remove("stickQueue");
-}
-void forgetStick().catch(() => undefined);
+// Earlier versions stored reading history, vocabulary and a Stick link. Clear them: mnemo keeps nothing now.
+void forgetStoredReading().catch(() => undefined);

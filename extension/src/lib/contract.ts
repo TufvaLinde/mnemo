@@ -1,6 +1,5 @@
 /** Messages between the in-page script (content.ts), the background script and the panel. */
 
-import type { Evaluation } from "./schemas";
 import type { LlmErrorKind } from "./llm";
 
 export interface SectionIn {
@@ -22,44 +21,6 @@ export interface RecallOut {
   questions: string[];
 }
 
-/** A recall or quiz block on the page, as the panel lists it. `key` is "r:<section>" or "q:<quiz block>". */
-export interface PanelItem {
-  key: string;
-  kind: "recall" | "quiz";
-  scope?: "chapter" | "page";
-  heading: string;
-  positions: number[];
-}
-
-export interface QuizItemOut {
-  id: string;
-  question: string;
-  options: string[];
-  concept: string | null;
-  section: string | null;
-}
-
-export interface QuizOut {
-  id: string;
-  scope: "chapter" | "page";
-  items: QuizItemOut[];
-}
-
-export interface QuizResultOut {
-  correct: boolean;
-  answer_index: number;
-  explanation: string;
-}
-
-export interface AppliedQuestion {
-  id: string;
-  kind: "apply" | "explain";
-  question: string;
-  buildsOn: { name: string; firstSeenIn: string | null }[];
-}
-
-export type EvaluationOut = Evaluation;
-
 export interface LookupOut {
   term: string;
   short_definition: string;
@@ -75,8 +36,9 @@ export interface LookupRef {
 /** Fire-and-forget events from the page. */
 export type ContentEvent =
   | { type: "mnemo:article"; article: Article; auto: boolean }
-  | { type: "mnemo:progress"; progress: number; completed: number[] }
-  | { type: "mnemo:items"; items: PanelItem[] }
+  | { type: "mnemo:progress"; position: number; progress: number; completed: number[] }
+  /** Sections whose recall eye is on the page now. */
+  | { type: "mnemo:revealed"; positions: number[] }
   | { type: "mnemo:section_complete"; position: number }
   | { type: "mnemo:stopped" };
 
@@ -85,11 +47,6 @@ export type ContentRequest =
   | { type: "mnemo:hello"; url: string }
   | { type: "mnemo:recall"; position: number }
   | { type: "mnemo:recalled"; position: number }
-  | { type: "mnemo:quiz"; scope: "chapter" | "page"; positions: number[]; count: number }
-  | { type: "mnemo:quiz_answer"; quizId: string; itemId: string; choice: number }
-  | { type: "mnemo:applied"; positions: number[] }
-  | { type: "mnemo:applied_answer"; id: string; answer: string }
-  | { type: "mnemo:applied_skip"; id: string }
   | { type: "mnemo:lookup"; term: string; context: string }
   | { type: "mnemo:open_settings" };
 
@@ -113,5 +70,6 @@ export type PageCommand =
   | PageMeta
   | { type: "mnemo:start" }
   | { type: "mnemo:stop" }
+  /** "s:<n>" scrolls to section n, "r:<n>" to its recall eye. */
   | { type: "mnemo:scroll_to"; key: string }
   | { type: "mnemo:ping" };

@@ -1,14 +1,14 @@
 # mnemo privacy policy
 
-Last updated: 6 December 2026
+Last updated: 8 December 2026
 
 mnemo is a Firefox extension that asks you questions about what you read.
 
 ## What stays in your browser
 
-Reading progress, recall questions, quiz results, your written answers, looked-up words and your settings (including
-any API key you paste in) are kept in the extension's local storage. Article text is held in memory while
-the tab is open and is not saved. mnemo does not run in private windows.
+Only your settings, including any API key you paste in, are kept in the extension's local storage. Everything else
+(article text, recall questions, central terms and words you looked up) is held in memory while the tab is open and is
+forgotten when you close it or stop mnemo. mnemo does not run in private windows.
 
 ## What is sent, and when
 
@@ -17,12 +17,10 @@ Settings and the panel. While it is running on a page, it sends the following so
 questions and explanations:
 
 - the text of sections you have read, their headings and the page title;
-- words you select for an explanation, with the text around them;
-- answers you write to longer questions;
-- related material from your earlier reading: concept names and descriptions, the titles of the pages they came from,
-  and questions you were already asked.
+- the names of concepts already found on the same page;
+- words you select for an explanation, with the text around them.
 
-Page addresses are not sent for this.
+Page addresses are not sent, and nothing from other pages you have read is sent.
 
 ## Who receives it
 
@@ -35,7 +33,7 @@ Those providers handle what they receive under their own policies.
 
 ## What the free trial service records
 
-It does not store article text, titles, selections or answers. It stores:
+It does not store article text, titles or selections. It stores:
 
 - a random ID created for your installation, with its total cost, number of requests and first and last use;
 - a salted hash of your IP address with that day's total cost, to limit abuse. Rows older than three days are deleted
@@ -44,8 +42,9 @@ It does not store article text, titles, selections or answers. It stores:
 
 ## Deleting your data
 
-**Settings → Erase everything mnemo remembers** deletes your reading data from the browser and keeps your settings.
-Removing the extension deletes both. To have your installation's trial counters deleted, contact the address below.
+There is no reading data to delete: closing the tab forgets the page. Removing the extension deletes your settings.
+Earlier versions of mnemo stored reading history and vocabulary; updating to this version deletes it. To have your
+installation's trial counters deleted, contact the address below.
 
 mnemo has no analytics or advertising, and the developer does not sell your data.
 

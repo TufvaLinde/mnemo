@@ -2,19 +2,20 @@
 
 ## Summary (250 characters max)
 
-Stop nodding along. mnemo turns reading into active recall: after each section it blurs the text and asks what you remember, quizzes you at the end, and explains words in context. Uses Claude AI: free trial, then your own API key.
+Stop nodding along. mnemo turns reading into active recall: after each section it blurs the text and asks what you remember, and it explains words in context. It saves nothing. Uses Claude AI: free trial, then your own API key.
 
 ## Description
 
 Reading something once rarely makes it stick. Recalling it does. mnemo adds recall to the articles and docs you read in Firefox.
 
 - **Recall after each section:** two to four questions about what you just read, answered from memory while the section is blurred.
-- **Quizzes:** a multiple-choice quiz at the end of a chapter or page, plus one longer question that applies what you read.
 - **Explanations in context:** select a word or phrase to have it explained as it's used in the text.
-- **Panel:** every recall and quiz on the page as a card, showing which you've opened and how you did, plus the page's key
-  terms and every word you've looked up.
+- **Reading line:** a vertical line down the article's main headings that fills as you scroll, with each recall you've
+  passed and its questions once you've opened it.
+- **Vocabulary:** the words you looked up on the page, above its ten most central terms.
+- **Nothing saved:** close the tab and mnemo forgets the page. Remembering is up to you.
 
-mnemo uses Claude, an AI model. It has a limited free trial; after that you need your own Anthropic or Runware API key, billed by that provider. The text you read, words you select and answers you write are sent to Claude to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
+mnemo uses Claude, an AI model. It has a limited free trial; after that you need your own Anthropic or Runware API key, billed by that provider. The text you read and the words you select are sent to Claude to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
 
 ## Categories
 

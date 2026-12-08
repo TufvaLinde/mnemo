@@ -1,12 +1,12 @@
 /** mnemo's accent colour: one setting, used by the page UI and the sidebar through CSS variables. */
 
-export const DEFAULT_ACCENT = "#ff00ff";
+export const DEFAULT_ACCENT = "#00ffcc";
 
 /** Full-strength neons only: their faint tints (the card backgrounds) are the pastels. Anything else goes through the custom picker. */
 export const ACCENT_PRESETS: { name: string; value: string }[] = [
+  { name: "Turquoise", value: "#00ffcc" },
   { name: "Magenta", value: "#ff00ff" },
   { name: "Acid lime", value: "#b6ff00" },
-  { name: "Turquoise", value: "#00ffcc" },
   { name: "Electric cyan", value: "#00e5ff" },
   { name: "Ultramarine", value: "#4400ff" },
 ];

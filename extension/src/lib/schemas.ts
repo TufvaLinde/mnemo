@@ -27,45 +27,6 @@ export interface RecallSet {
 }
 export const RECALL_SET = obj({ items: list(obj({ question: str, answer: str })) });
 
-export interface QuizDraft {
-  items: { question: string; options: string[]; answer_index: number; explanation: string; concept: string; section: number }[];
-}
-export const QUIZ_DRAFT = obj({
-  items: list(obj({ question: str, options: strs, answer_index: { type: "integer" }, explanation: str, concept: str, section: { type: "integer" } })),
-});
-
-export interface AppliedDraft {
-  kind: "apply" | "explain";
-  question: string;
-  key_points: string[];
-  concepts: string[];
-  builds_on: string[];
-}
-export const APPLIED_DRAFT = obj({
-  kind: { type: "string", enum: ["apply", "explain"] },
-  question: str,
-  key_points: strs,
-  concepts: strs,
-  builds_on: strs,
-});
-
-export interface Evaluation {
-  verdict: "correct" | "partially_correct" | "incorrect";
-  score: number;
-  feedback: string;
-  covered_points: string[];
-  missing_points: string[];
-  missing_concepts: string[];
-}
-export const EVALUATION = obj({
-  verdict: { type: "string", enum: ["correct", "partially_correct", "incorrect"] },
-  score: { type: "number" },
-  feedback: str,
-  covered_points: strs,
-  missing_points: strs,
-  missing_concepts: strs,
-});
-
 export interface LookupResult {
   term: string;
   short_definition: string;

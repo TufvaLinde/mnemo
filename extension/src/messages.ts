@@ -1,17 +1,23 @@
 /** Messages between the background script and the panel (sidebar / settings page). */
 
-import type { PanelItem } from "./lib/contract";
 import type { LlmErrorKind } from "./lib/llm";
 
+/** Everything the panel shows about the open tab. It lives in the background's memory only. */
 export interface TabState {
   tabId: number;
   url: string;
   title: string;
   auto: boolean;
+  /** Section you're reading now, and how far down the article you are (0–1). */
+  position: number;
   progress: number;
   completed: number[];
-  /** Recall and quiz blocks on the page, in reading order. */
-  items: PanelItem[];
+  /** Every section heading, for the reading line. */
+  outline: { position: number; heading: string; level: number }[];
+  /** Sections whose recall eye is on the page, in order; questions only once you've opened it. */
+  recall: { position: number; heading: string; opened: boolean; questions: string[] }[];
+  lookedUp: { term: string; definition: string; explanation: string }[];
+  terms: { name: string; definition: string }[];
   error: { message: string; kind?: LlmErrorKind } | null;
 }
 

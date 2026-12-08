@@ -1,4 +1,4 @@
-import type { PanelItem, RecallOut } from "../lib/contract";
+import type { RecallOut } from "../lib/contract";
 import { blurFor, unblurFor } from "./blur";
 import { insertionPoint, type TrackedSection } from "./extract";
 import { EyeBlock } from "./eyeblock";
@@ -108,9 +108,9 @@ export class RecallBlocks {
     );
   }
 
-  /** The recall blocks on the page right now, for the panel's list. */
-  items(): PanelItem[] {
-    return [...this.blocks.keys()].map((i) => ({ key: `r:${i}`, kind: "recall", heading: this.sections[i].data.heading, positions: [this.sections[i].data.position] }));
+  /** Sections whose recall eye is on the page right now, in order. */
+  positions(): number[] {
+    return [...this.blocks.keys()].map((i) => this.sections[i].data.position).sort((a, b) => a - b);
   }
 
   host(i: number): Element | undefined {

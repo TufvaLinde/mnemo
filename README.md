@@ -18,7 +18,7 @@ mnemo starts automatically on article-like pages by default. You can switch auto
 
 The browser side panel has three views:
 
-- **Reading** — a vertical line down the article's main headings that fills as you scroll. Each recall eye you've passed hangs on it, with its questions once you've opened it.
+- **Reading** — a vertical line down the article's main headings that fills as you scroll. Each recall you've passed shows as an eye with its section's title: open while it waits, closed once you've recalled it, with the questions underneath.
 - **Vocabulary** — the words you looked up on this page, above its ten most central terms.
 - **Settings** — accent colour, automatic start, text blur, AI provider and data controls.
 

@@ -105,6 +105,7 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
     <div className="shell">
       <Header
         active={!!tab}
+        host={host}
         onToggle={tabId === null ? null : () => void send({ type: tab ? "mnemo:deactivate" : "mnemo:activate", tabId })}
       />
       <nav className="tabs">
@@ -142,9 +143,10 @@ export function App({ initialView = "reading", standalone = false }: { initialVi
 }
 
 /** No wordmark: Firefox already names the sidebar. The switch turns mnemo on or off for this page. */
-function Header({ active, onToggle }: { active: boolean; onToggle: (() => void) | null }) {
+function Header({ active, host, onToggle }: { active: boolean; host: string | null; onToggle: (() => void) | null }) {
   return (
     <header className="top">
+      <span className="where">{host ?? ""}</span>
       <button
         role="switch"
         aria-checked={active}

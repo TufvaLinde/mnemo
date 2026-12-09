@@ -56,7 +56,9 @@ async function analyzeSection(session: Session, position: number): Promise<void>
   if (s.content.length < MIN_ANALYSIS_CHARS) {
     analysis = { summary: "", testworthy: false, concepts: [], recall: [] };
   } else {
-    const known = conceptNames(session);
+    // Only names this section itself uses, so a concept from elsewhere on the page can't be pinned onto it.
+    const text = s.content.toLowerCase();
+    const known = conceptNames(session).filter((n) => text.includes(n.toLowerCase()));
     const prompt =
       `Article: ${article.title}\nSection ${position + 1}: ${s.heading}\n\n<section>\n${s.content}\n</section>\n\n` +
       `Concepts already found on this page: ${known.length ? known.join(", ") : "(none yet)"}`;

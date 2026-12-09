@@ -39,8 +39,20 @@ const ROOTS = [
   "article", "main", "[role='main']", ".post-content", ".article-body", ".entry-content", ".markdown-body", "#content",
 ].join(", ");
 
+/**
+ * Is this element actually shown to the reader? Rules out display:none, visibility:hidden, closed <details> and
+ * screen-reader-only text. Opacity is ignored: many sites fade text in as you scroll.
+ */
+export function isShown(el: Element): boolean {
+  if (!el.checkVisibility({ visibilityProperty: true })) return false;
+  const box = el.getBoundingClientRect();
+  return box.width > 1 && box.height > 1;
+}
+
 export function pickRoot(): Element {
-  const candidates = [...document.querySelectorAll(ROOTS)].filter((el) => !el.closest("mnemo-overlay, mnemo-quiz, mnemo-recall"));
+  const candidates = [...document.querySelectorAll(ROOTS)].filter(
+    (el) => !el.closest("mnemo-overlay, mnemo-recall") && el.checkVisibility({ visibilityProperty: true }),
+  );
   const scored = candidates
     .map((el) => ({ el, len: (el.textContent ?? "").length }))
     .filter((c) => c.len > 500)
@@ -53,9 +65,8 @@ export function textOf(el: Element): string {
 }
 
 export function pickTitle(root: Element): string {
-  const og = document.querySelector<HTMLMetaElement>("meta[property='og:title']")?.content;
-  const h1 = root.querySelector("h1") ?? document.querySelector("h1");
-  return (og || (h1 && textOf(h1)) || document.title || location.href).trim();
+  const h1 = [...root.querySelectorAll("h1"), ...document.querySelectorAll("h1")].find(isShown);
+  return ((h1 && textOf(h1)) || document.title || location.href).trim();
 }
 
 function tracked(data: SectionIn, start: Element, blocks: Element[]): TrackedSection {
@@ -104,7 +115,7 @@ function nothingToRecall(heading: string, blocks: Element[]): boolean {
 
 export function extractSections(root: Element): TrackedSection[] {
   const nodes = [...root.querySelectorAll(`${HEADINGS}, ${BLOCKS}`)].filter(
-    (el) => !el.closest(EXCLUDE) && (el.matches(HEADINGS) || !el.parentElement?.closest(BLOCKS)),
+    (el) => !el.closest(EXCLUDE) && (el.matches(HEADINGS) || !el.parentElement?.closest(BLOCKS)) && isShown(el),
   );
   const sections: TrackedSection[] = [];
   let current: { heading: Element | null; level: number; blocks: Element[] } = { heading: null, level: 2, blocks: [] };

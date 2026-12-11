@@ -10,10 +10,11 @@ Reading something once rarely makes it stick. Recalling it does. mnemo adds reca
 
 - **Recall after each section:** two to four questions about what you just read, answered from memory while the section is blurred.
 - **Explanations in context:** select a word or phrase to have it explained as it's used in the text.
-- **Reading line:** a vertical line down the article's main headings that fills as you scroll, with each recall you've
-  passed and its questions once you've opened it.
+- **Reading line:** a vertical line down the article's main headings that fills as you scroll, with each recall you've passed and its questions once you've opened it.
 - **Vocabulary:** the words you looked up on the page, above its ten most central terms.
 - **Nothing saved:** close the tab and mnemo forgets the page. Remembering is up to you.
+- **Your choice of AI:** Claude, GPT, Gemini, anything on OpenRouter, or a free model running on your own computer.
+- **Light and dark:** the cards and the panel match dark sites and Firefox's dark mode.
 
 mnemo uses an AI model to write its questions. It has a limited free trial on Claude; after that you connect your own account with Anthropic, OpenAI, Google Gemini, OpenRouter or Runware, billed by that provider, or a free local model in Ollama or LM Studio. The text you read and the words you select are sent to that model to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
 

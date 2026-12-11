@@ -33,7 +33,8 @@ Desktop only. mnemo uses the sidebar and has not been made for Android.
 - No remote code. Model responses are parsed as JSON data.
 - To test: no account or key is needed; the free trial is on by default. Open a long article such as
   https://en.wikipedia.org/wiki/Consistent_hashing and scroll past a section.
-- `<all_urls>`: mnemo has to read article pages on any site and call the model APIs.
+- `<all_urls>`: mnemo has to read article pages on any site and call the model API the reader chooses: Anthropic,
+  OpenAI, Google Gemini, OpenRouter, Runware, or a local server such as Ollama at an address the reader enters.
 - The `innerHTML` warnings: the values mnemo assigns are constant SVG icons defined in the source; the others come
   from React.
 

@@ -1,5 +1,5 @@
 import { ACCENT } from "../lib/accent";
-import { BLOCK_CSS, CSS, TINT, h } from "./ui";
+import { BLOCK_CSS, CSS, h, pageLook } from "./ui";
 
 /**
  * mnemo's in-text block, shared by recall (one eye) and quizzes (two): an eye that sits in the text. Press it and the upper lid
@@ -33,15 +33,14 @@ const IRIS_CLIP = `${LID_OPEN}V${VB_H + 4}H${16 - CORNER_X}Z`;
 
 let eyes = 0;
 
-/* The open eye is the lid over a partly covered iris. Closing flips the lid and deepens its curve; once closed
- * the lid is white (the card's tint doesn't show through it) and the lashes appear, pointing down into the card. */
+/* The open eye is the lid over a partly covered iris. Closing flips the lid and deepens its curve, and the lashes
+ * appear, pointing down into the card. Inside the closed lid the page shows through: the card is cut away there. */
 function eyeSvg() {
   const clip = `mnemo-iris-${++eyes}`;
   return `<svg class="eye" viewBox="0 0 ${VB_W} ${VB_H}" width="100%" height="100%" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" overflow="visible">
 <defs><clipPath id="${clip}"><path d="${IRIS_CLIP}"/></clipPath></defs>
 <g clip-path="url(#${clip})"><g class="look"><circle class="iris" cx="16" cy="12.4" r="6.4" fill="currentColor" stroke="none"/></g></g>
 <g class="lid" stroke-width="${LINE}">
-<path class="lid-skin" d="${LID}V${CORNER_Y + 1.6}H${16 - CORNER_X}Z" fill="#fff" stroke="none"/>
 <path class="lid-line" d="${LID_OPEN}" vector-effect="non-scaling-stroke"/>
 <path class="lashes" d="M16 4.8V1.2M7.4 8.2L5.3 5.6M24.6 8.2l2.1-2.6" vector-effect="non-scaling-stroke"/>
 </g>
@@ -58,6 +57,8 @@ export interface EyeBlockOptions {
   size?: number;
   /** Floats over the page (word lookups): no margins, and only the eye and the open card take clicks. */
   floating?: boolean;
+  /** Where on the page it shows, to match a dark page (default: where the block is inserted). */
+  themeFrom?: () => Element | null;
   tag: string;
   region: string;
   onChange: (open: boolean) => void;
@@ -123,11 +124,24 @@ export class EyeBlock {
 
   setOpen(open: boolean) {
     if (open === this.isOpen) return;
-    if (open) this.drawOutline();
+    if (open) {
+      this.matchPage();
+      this.drawOutline();
+    }
     this.eb.classList.toggle("open", open);
     this.eye.setAttribute("aria-expanded", String(open));
     this.sheet.toggleAttribute("inert", !open);
     this.opts.onChange(open);
+  }
+
+  /**
+   * Match the page around it: white text on a dark page, and the page's own colour under a floating card. Run once
+   * it's on the page, and again on every open, since sites switch themes while you read.
+   */
+  matchPage() {
+    const look = pageLook(this.opts.themeFrom?.() ?? this.host.parentElement);
+    this.eb.classList.toggle("dark", look.dark);
+    this.eb.style.setProperty("--page", look.bg);
   }
 
   setDone(done: boolean) {
@@ -173,12 +187,12 @@ export class EyeBlock {
     ];
     if (this.count === 2) d.push(`M${cx - offset + a} ${t}H${cx}`, `M${cx + offset - a} ${t}H${cx}`);
     this.paths.forEach((p, i) => p.setAttribute("d", d[i]));
-    if (this.opts.floating && this.count === 1) this.cutNotch(w, hgt);
+    if (this.count === 1) this.cutNotch(w, hgt);
   }
 
   /**
-   * Floating over a page, the card is cut away inside the closed lid's curve, so the text underneath shows through
-   * the eye instead of the card's tint. The cut follows the lid's centre line (flipped, as it is once closed).
+   * The card is cut away inside the closed lid's curve, so the lid is see-through: the page shows inside the eye
+   * instead of the card's tint. The cut follows the lid's centre line (flipped, as it is once closed).
    */
   private cutNotch(w: number, hgt: number) {
     const u = this.size / VB_W;
@@ -204,7 +218,10 @@ const EB_CSS = `
 .grow.in { grid-template-rows: 1fr; opacity: 1; }
 .grow-in { overflow: hidden; min-height: 0; }
 
-.eb { display: flex; flex-direction: column; align-items: center; margin: 18px 0 26px; color: ${ACCENT}; }
+.eb { --ink: #000; --muted: #555; --page: #fff; --wash: 12%;
+  display: flex; flex-direction: column; align-items: center; margin: 18px 0 26px; color: ${ACCENT}; }
+/* On a dark page: white text, and a little more of the accent so the card still reads as one. */
+.eb.dark { --ink: #fff; --muted: #b8b8b8; --wash: 16%; }
 .eb.pair { margin: 34px 0 32px; }
 
 /* The eye. No disc: the shape carries itself. */
@@ -217,8 +234,7 @@ const EB_CSS = `
 .open .eye .lid { transform: scaleY(-1); transition-delay: 0s; }
 .eye .lid-line { d: path("${LID_OPEN}"); transition: d .3s cubic-bezier(.5,0,.4,1) .22s; }
 .open .eye .lid-line { d: path("${LID}"); transition-delay: 0s; }
-.eye .lid-skin, .eye .lashes { opacity: 0; transition: opacity .1s linear; }
-.open .eye .lid-skin { opacity: 1; transition-delay: .14s; }
+.eye .lashes { opacity: 0; transition: opacity .1s linear; }
 .open .eye .lashes { opacity: 1; transition: opacity .16s linear .26s; }
 .open .eye .iris { transform: scale(.15); opacity: 0; transition-delay: 0s; transition-duration: .16s; }
 .open .eye-btn:hover { transform: none; }
@@ -244,25 +260,27 @@ const EB_CSS = `
 .fold-in { overflow: hidden; min-height: 0; }
 .open .fold { grid-template-rows: 1fr; margin-top: calc(-1 * (var(--eye-h) - var(--u) * ${CLOSED_CORNER_Y}) - ${LINE / 2}px); visibility: visible;
   transition: grid-template-rows .42s cubic-bezier(.3,.7,.2,1) .14s, margin-top .42s cubic-bezier(.3,.7,.2,1) .14s, visibility 0s; }
-.sheet { position: relative; color: #000; padding: calc(var(--u) * ${CLOSED_LASH_TIP - CLOSED_CORNER_Y} + 20px) 26px 22px; background: ${TINT}; border-radius: ${RADIUS}px; margin: 0; }
+/* In the text, the card is the accent at low strength over whatever the page is. */
+.sheet { position: relative; color: var(--ink); padding: calc(var(--u) * ${CLOSED_LASH_TIP - CLOSED_CORNER_Y} + 20px) 26px 22px;
+  background: color-mix(in srgb, ${ACCENT} var(--wash), transparent); border-radius: ${RADIUS}px; margin: 0; }
 .outline { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
 .outline path { fill: none; stroke: ${ACCENT}; stroke-width: ${LINE}; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
   opacity: 0; transition: stroke-dashoffset .3s ease-in, opacity 0s linear .3s; }
 .open .outline path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset .55s cubic-bezier(.4,0,.2,1) .4s, opacity 0s linear .4s; }
 
-/* Floating (word lookups): the eye sits on a pale pill until it opens into the card's top edge. */
+/* Floating (word lookups): over the text, so the same tint is mixed with the page's colour to hide what's under it.
+ * The eye sits on a pill of it until it opens into the card's top edge. */
 .eb.floating { margin: 0; pointer-events: none; }
 .floating .eye-btn, .floating.open .fold { pointer-events: auto; }
-.floating .eye-btn::before { content: ""; position: absolute; inset: -7px -11px; z-index: -1; border-radius: 999px; background: ${TINT};
+.floating .sheet, .floating .eye-btn::before { background: color-mix(in srgb, ${ACCENT} var(--wash), var(--page)); }
+.floating .eye-btn::before { content: ""; position: absolute; inset: -7px -11px; z-index: -1; border-radius: 999px;
   box-shadow: 0 1px 6px rgba(0,0,0,.12); transition: opacity .2s ease .1s; }
 .floating.open .eye-btn::before { opacity: 0; transition-delay: 0s; }
-/* Over a page the closed lid stays see-through: just the line and lashes, with the card's tint showing inside. */
-.floating .eye .lid-skin { fill: none; }
 .floating .eye-btn { animation: pop .16s ease-out backwards; }
 @keyframes pop { from { opacity: 0; transform: translateY(-3px) scale(.9); } }
 
 @media (prefers-reduced-motion: reduce) {
   .pair .eye .look { animation: none !important; }
-  .grow, .fold, .eye-btn, .eye .lid, .eye .lid-line, .eye .iris, .eye .lid-skin, .eye .lashes, .outline path { transition: none !important; }
+  .grow, .fold, .eye-btn, .eye .lid, .eye .lid-line, .eye .iris, .eye .lashes, .outline path { transition: none !important; }
 }
 `;

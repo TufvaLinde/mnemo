@@ -52,6 +52,37 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 /** The quiz card's colours: a light tint of the accent for cards, a stronger one for rules and hover. */
 export const TINT = `color-mix(in srgb, ${ACCENT} 11%, #fff)`;
 const RULE = `color-mix(in srgb, ${ACCENT} 22%, #fff)`;
+/** On the cards that fold out of the eye: see-through, so they sit on light and dark pages alike. */
+const CARD_RULE = `color-mix(in srgb, ${ACCENT} 32%, transparent)`;
+
+type Rgba = [number, number, number, number];
+
+function parseColor(c: string): Rgba | null {
+  const m = c.match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+  return [r, g, b, a];
+}
+
+function luminance([r, g, b]: Rgba): number {
+  const lin = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/**
+ * How the page looks where mnemo puts something: the first solid background up the tree from `el` (else the page's),
+ * and whether that's dark. A site's own dark mode counts, whatever the system setting. With no background anywhere,
+ * light text gives a dark page away.
+ */
+export function pageLook(el: Element | null): { dark: boolean; bg: string } {
+  for (let n: Element | null = el; n; n = n.parentElement) {
+    const c = parseColor(getComputedStyle(n).backgroundColor);
+    if (c && c[3] >= 0.5) return { dark: luminance(c) < 0.18, bg: `rgb(${c[0]}, ${c[1]}, ${c[2]})` };
+  }
+  const ink = parseColor(getComputedStyle(el ?? document.body).color);
+  const dark = !!ink && luminance(ink) > 0.5;
+  return { dark, bg: dark ? "#121212" : "#fff" };
+}
 
 export const CSS = `
 :host { all: initial; }
@@ -129,9 +160,9 @@ textarea { width: 100%; min-height: 110px; border: 1px solid #000; border-radius
 export const BLOCK_CSS = `
 .sheet .prompts { margin: 0; }
 .sheet .prompts li:last-child { padding-bottom: 0; }
-.sheet .prompts li { border-top: 1px solid ${RULE}; }
+.sheet .prompts li { border-top: 1px solid ${CARD_RULE}; }
 .sheet .prompts li:first-child { border-top: 0; padding-top: 0; }
-.sheet .hint { color: #444; }
+.sheet .hint, .sheet .loading { color: var(--muted); }
 .sheet .row { margin-top: 14px; }
 .sheet .btn { border-radius: 999px; padding: 8px 18px; }
 .sheet .btn.ghost { background: transparent; }

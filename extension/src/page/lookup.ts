@@ -82,20 +82,23 @@ export class Lookup {
     if (this.block?.opened) return;
     this.dismiss();
     if (!info) return;
-    const eye = this.showEye(info.rect, `Explain “${info.text}”`, (body) => this.explain(info.text, info.range, body));
+    const node = info.range.commonAncestorContainer;
+    const at = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+    const eye = this.showEye(info.rect, at, `Explain “${info.text}”`, (body) => this.explain(info.text, info.range, body));
     // Keep the page selection alive while pressing the eye.
     eye.host.addEventListener("mousedown", (e) => {
       if (!this.block?.opened) e.preventDefault();
     });
   };
 
-  /** mnemo's eye under a rect; pressing it folds out the card, and fill() writes what goes in it (once). */
-  private showEye(rect: { left: number; right: number; bottom: number }, label: string, fill: (body: HTMLElement) => void) {
+  /** mnemo's eye under a rect; pressing it folds out the card, and fill() writes what goes in it (once). `at` is the text it explains, to match the page's colours. */
+  private showEye(rect: { left: number; right: number; bottom: number }, at: Element | null, label: string, fill: (body: HTMLElement) => void) {
     const eye = new EyeBlock({
       tag: "mnemo-lookup",
       region: "mnemo explanation",
       size: EYE,
       floating: true,
+      themeFrom: () => at,
       extraCss: LOOKUP_CSS,
       onChange: (open) => {
         if (open && b && !b.opened) {
@@ -117,6 +120,7 @@ export class Lookup {
       `all: initial; display: block; position: absolute; width: ${WIDTH}px; left: ${window.scrollX + left}px; top: ${window.scrollY + rect.bottom + 10}px;`,
     );
     this.ov.layer.append(eye.host);
+    eye.matchPage();
     this.block = b;
     return eye;
   }
@@ -177,7 +181,7 @@ export class Lookup {
     e.preventDefault();
     e.stopPropagation();
     this.dismiss();
-    const eye = this.showEye(el.getBoundingClientRect(), `Explain “${k.term}”`, (sheet) => {
+    const eye = this.showEye(el.getBoundingClientRect(), el, `Explain “${k.term}”`, (sheet) => {
       this.content(sheet, k.term, h("p", { class: "expl", text: k.explanation }));
     });
     // Let the eye appear, then open it, so it folds out like a recall.

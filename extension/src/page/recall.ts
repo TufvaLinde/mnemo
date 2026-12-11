@@ -41,6 +41,7 @@ export class RecallBlocks {
       }),
     };
     insertionPoint(s.end).insertAdjacentElement("afterend", block.eye.host);
+    block.eye.matchPage();
     this.blocks.set(i, block);
     this.paint(i);
     this.changedList();

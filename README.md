@@ -27,10 +27,15 @@ The eye is mnemo's visual cue, not a question mark. Its default accent is turquo
 ## Screenshots
 
 <p align="center">
-  <img src="docs/amo/screenshot-4.png" alt="mnemo's Reading panel beside recall questions in an article" width="49%">
-  <img src="docs/amo/screenshot-1.png" alt="Three recall questions under a section" width="49%">
+  <img src="docs/amo/screenshot-2.png" alt="mnemo's reading line beside recall questions under a blurred section" width="49%">
+  <img src="docs/amo/screenshot-1.png" alt="Three recall questions under a blurred section" width="49%">
 </p>
-<p align="center"><sub>Recall in the page, next to the Reading panel.</sub></p>
+<p align="center"><sub>Recall in the page, next to the reading line.</sub></p>
+<p align="center">
+  <img src="docs/amo/screenshot-3.png" alt="A word explained in context, in a card under it" width="49%">
+  <img src="docs/amo/screenshot-4.png" alt="The same recall on Wikipedia's dark theme, with the panel in dark mode" width="49%">
+</p>
+<p align="center"><sub>A word explained in context, and the same page in dark mode.</sub></p>
 
 ## What mnemo remembers
 

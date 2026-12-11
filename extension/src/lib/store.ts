@@ -4,12 +4,18 @@
  */
 
 import { DEFAULT_ACCENT } from "./accent";
+import type { ProviderId } from "./providers";
 
 export interface Settings {
   mode: "trial" | "own";
   /** Provider for a reader-owned API key. Older installs default to Anthropic. */
-  apiProvider: "anthropic" | "runware";
+  apiProvider: ProviderId;
+  /** Local servers need none. */
   apiKey: string | null;
+  /** The model to use with your own account; null means the provider's default. */
+  model: string | null;
+  /** Address of a local server (Ollama, LM Studio). */
+  baseUrl: string | null;
   /** Random id for this install; the trial service counts usage against it. */
   installId: string;
   autoStart: boolean;
@@ -20,7 +26,7 @@ export interface Settings {
   blurWhileAsked: boolean;
 }
 
-const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiProvider: "anthropic", apiKey: null, autoStart: true, disabledSites: [], accent: DEFAULT_ACCENT, blurWhileAsked: true };
+const DEFAULT_SETTINGS: Omit<Settings, "installId"> = { mode: "trial", apiProvider: "anthropic", apiKey: null, model: null, baseUrl: null, autoStart: true, disabledSites: [], accent: DEFAULT_ACCENT, blurWhileAsked: true };
 
 // Serialise read-modify-write updates so concurrent analyses don't overwrite each other.
 let queue: Promise<unknown> = Promise.resolve();

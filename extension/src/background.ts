@@ -1,7 +1,7 @@
 import * as brain from "./lib/brain";
 import type { Article, ContentEvent, ContentRequest, Hello, PageMeta, Reply } from "./lib/contract";
 import { DEFAULT_ACCENT, isHex, onAccent } from "./lib/accent";
-import { LlmError, checkKey, workerUrl } from "./lib/llm";
+import { LlmError, connect, currentModels, workerUrl } from "./lib/llm";
 import { forgetStoredReading, getSettings, updateSettings } from "./lib/store";
 import type { BackgroundMessage, Broadcast, TabState, TrialStatus } from "./messages";
 
@@ -236,8 +236,10 @@ browser.runtime.onMessage.addListener((raw: unknown, sender) => {
         await browser.tabs.sendMessage(msg.tabId, { type: "mnemo:stop" }).catch(() => undefined);
         return true;
       });
-    case "mnemo:check_key":
-      return reply(checkKey(msg.key, msg.provider));
+    case "mnemo:connect":
+      return reply(connect(msg.provider, msg.key, msg.baseUrl));
+    case "mnemo:list_models":
+      return reply(currentModels());
     case "mnemo:trial_status":
       return trialStatus();
   }

@@ -2,7 +2,7 @@
 
 ## Summary (250 characters max)
 
-Stop nodding along. mnemo turns reading into active recall: after each section it blurs the text and asks what you remember, and it explains words in context. It saves nothing. Uses Claude AI: free trial, then your own API key.
+Stop nodding along. mnemo turns reading into active recall: after each section it blurs the text and asks what you remember, and it explains words in context. It saves nothing. Uses AI: free trial, then your own API key.
 
 ## Description
 
@@ -15,7 +15,7 @@ Reading something once rarely makes it stick. Recalling it does. mnemo adds reca
 - **Vocabulary:** the words you looked up on the page, above its ten most central terms.
 - **Nothing saved:** close the tab and mnemo forgets the page. Remembering is up to you.
 
-mnemo uses Claude, an AI model. It has a limited free trial; after that you need your own Anthropic or Runware API key, billed by that provider. The text you read and the words you select are sent to Claude to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
+mnemo uses an AI model to write its questions. It has a limited free trial on Claude; after that you connect your own account with Anthropic, OpenAI, Google Gemini, OpenRouter or Runware, billed by that provider, or a free local model in Ollama or LM Studio. The text you read and the words you select are sent to that model to create questions and explanations. mnemo doesn't run in private windows. See the privacy policy.
 
 ## Categories
 

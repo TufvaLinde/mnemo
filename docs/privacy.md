@@ -1,6 +1,6 @@
 # mnemo privacy policy
 
-Last updated: 8 December 2026
+Last updated: 11 December 2026
 
 mnemo is a Firefox extension that asks you questions about what you read.
 
@@ -13,8 +13,8 @@ forgotten when you close it or stop mnemo. mnemo does not run in private windows
 ## What is sent, and when
 
 mnemo starts by itself on pages that look like articles. You can turn that off, or switch it off for a site, in
-Settings and the panel. While it is running on a page, it sends the following so that Claude (an AI model) can write
-questions and explanations:
+Settings and the panel. While it is running on a page, it sends the following so that an AI model can write questions
+and explanations:
 
 - the text of sections you have read, their headings and the page title;
 - the names of concepts already found on the same page;
@@ -24,8 +24,11 @@ Page addresses are not sent, and nothing from other pages you have read is sent.
 
 ## Who receives it
 
-- **With your own API key:** your browser sends the requests straight to the provider you chose,
-  [Anthropic](https://www.anthropic.com/legal/privacy) or [Runware](https://runware.ai/privacy).
+- **With your own account:** your browser sends the requests straight to the provider you chose:
+  [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/),
+  [Google Gemini](https://ai.google.dev/gemini-api/terms), [OpenRouter](https://openrouter.ai/privacy) (which passes
+  them on to the model's provider) or [Runware](https://runware.ai/privacy). If you choose a local server such as
+  Ollama or LM Studio, the requests go to that server, usually on your own computer, and nowhere else.
 - **On the free trial:** requests go to mnemo's service, which runs on
   [Cloudflare](https://www.cloudflare.com/privacypolicy/) and forwards them to Claude through Runware or Anthropic.
 

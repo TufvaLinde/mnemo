@@ -36,12 +36,12 @@ The eye is mnemo's visual cue, not a question mark. Its default accent is turquo
 
 Only your settings are stored. Everything mnemo works out about a page (recall questions, central terms, words you looked up) is held in memory while the tab is open and forgotten when you close it or stop mnemo. Article text is never saved.
 
-To generate questions and explanations, mnemo sends the relevant section text and request details to the AI provider you choose. With your own Anthropic or Runware key, the request goes directly from the browser to that provider. With the free trial, it goes through mnemo's Worker service. Page URLs are not sent with these model requests. See the [privacy policy](docs/privacy.md) for the full details.
+To generate questions and explanations, mnemo sends the relevant section text and request details to the AI provider you choose. With your own account, the request goes directly from the browser to that provider (or to your own computer, with a local model). With the free trial, it goes through mnemo's Worker service. Page URLs are not sent with these model requests. See the [privacy policy](docs/privacy.md) for the full details.
 
 ## AI access
 
 - **Free trial:** requests go through the Cloudflare Worker in `worker/`. The trial has per-install, per-IP and monthly limits.
-- **Your own key:** add an Anthropic or Runware API key in **Settings**; that provider bills you directly.
+- **Your own account:** in **Settings**, pick Anthropic, OpenAI, Google Gemini, OpenRouter, Runware or a local server (Ollama, LM Studio) and connect it. mnemo picks that provider's fast model, which you can change from your account's model list. The provider bills you directly; a local model is free.
 
 ## Repository layout
 
